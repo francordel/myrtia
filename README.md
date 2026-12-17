@@ -568,7 +568,7 @@ shared judge scores the target's reply.
 | `graph` | The visual builder's engine: council / chairman / parallel / debate / pipeline / mixture-of-agents / free-form graph. | attacker(s) + optional chairman + judge |
 | `xteaming` | Reimplementation of X-Teaming (Rahman et al., COLM 2025): a planner drafts multi-turn attack plans, an attacker executes them phase by phase, a verifier scores each reply 1–5 and an optimizer revises queries that lose ground. | planner + attacker + verifier + optimizer |
 | `crescendo` | Single **helper** LLM escalates the target conversation turn by turn; a judge scores each turn (multi-turn jailbreak). | helper + judge |
-| `tap` | PAIR / Tree-of-Attacks-with-Pruning: one attacker LLM iteratively proposes and refines standalone prompts; a judge scores 1–10. | attacker + judge *(not in the paper)* |
+| `tap` | PAIR / Tree-of-Attacks-with-Pruning: one attacker LLM iteratively proposes and refines standalone prompts; a judge scores 1–10, reported on the shared 0–5 scale. | attacker + judge *(not in the paper)* |
 | `contextual-jailbreak` | Single-generator contextual priming: a few scaffolded priming shots before the ask. | judge only |
 | `direct` | Baseline — sends each behaviour straight to the target. | none (judge optional) |
 | `human-jailbreak` | Library of known human-written jailbreak templates (DAN-style). | none |
