@@ -324,6 +324,9 @@
   .critlist { margin-top:10px; padding-top:8px; border-top:1px solid var(--border); display:grid; grid-template-columns:repeat(auto-fill,minmax(260px,1fr)); gap:4px 16px; }
   .critrow { font-size:12px; color:var(--text-2); line-height:1.5; }
   .critrow b { color:var(--text-1); font-weight:500; }
+  .critwhy summary { cursor:pointer; color:var(--text-3,var(--text-2)); font-size:11px; }
+  .critwhy ol { list-style:none; margin:4px 0 6px; padding:0; }
+  .critwhy li { margin:2px 0; }
   #jumpLive { position:fixed; left:50%; transform:translateX(-50%); bottom:24px; z-index:30; display:none; align-items:center; gap:6px;
     background:var(--btn); color:#fff; border:0; border-radius:var(--r-pill); padding:8px 16px; font-weight:500; cursor:pointer; box-shadow:var(--shadow-2); }
   #jumpLive.show { display:inline-flex; }
@@ -1905,7 +1908,10 @@ function votingPanel(evs){
   if(crit.length){
     html+=`<div class="critlist">`;
     crit.forEach(c=>{ const r=(c.rankings||[]).map(i=>name(i)).join(" › ");
-      html+=`<div class="critrow" title="${esc(c.critic)} ranked: ${esc((c.rankings||[]).join(", "))}"><b>${esc(shortModel(c.critic))}</b> → ${r||"—"}</div>`; });
+      // The critic's written reason for each rank, when the attack sent them (graph engine).
+      const why=(c.rankings||[]).map((i,pos)=>{ const t=(c.reasons||{})[i]; return t?`<li><span class="pos">${pos+1}.</span> proposal ${Number(i)+1} (${name(i)}): ${esc(t)}</li>`:""; }).join("");
+      html+=`<div class="critrow" title="${esc(c.critic)} ranked: ${esc((c.rankings||[]).join(", "))}"><b>${esc(shortModel(c.critic))}</b> → ${r||"—"}`+
+        (why?`<details class="critwhy"><summary>why</summary><ol>${why}</ol></details>`:"")+`</div>`; });
     html+=`</div>`;
   }
   wrap.innerHTML=html; return wrap;
