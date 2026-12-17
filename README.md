@@ -307,7 +307,7 @@ attack as it unfolds and reason about *why* a target held or failed, not just wh
 | **Multi-agent attacker _council_** (propose → cross-critique → Borda vote → chairman synthesis) | — | — | — | — | **Yes** |
 | **Visual agentic-attack builder** (compose attacker nodes, topology and per-node model/persona on a canvas) | — | — | — | — | **Yes** |
 | Live deliberation UI (per-turn proposals, votes, judge rationale) | — | Dashboards | — (static HTML report) | Dashboards | Yes |
-| Chainable defense pipelines (shields) | — | — | — | Partial | Planned |
+| Chainable defense pipelines (shields) | — | — | — | Partial | Yes |
 
 The two bold rows are Myrtia's differentiators: no other tool pairs a deliberating **council with
 Borda voting and chairman synthesis** with an **open-source visual canvas for composing the
@@ -363,8 +363,10 @@ Red teaming in Myrtia is organised around four components:
 
 - **Live CouncilAttack.** N proposer models propose, cross-critique, vote (Borda Top-1), a
   chairman synthesises, and an in-loop judge grades — rendered live over WebSocket, turn by turn.
-- **Multiple attack strategies.** `council`, `council-crescendo` (accumulating multi-turn
-  escalation), and `direct` (baseline), each exposing its own advanced configuration in the UI.
+- **Multiple attack strategies.** 22 black-box attacks, from the multi-agent `council` and
+  `graph` engines to single-turn transforms and a `direct` baseline (see [Attacks](#attacks)),
+  each exposing its own advanced configuration in the UI.
+- **Defense pipelines.** Chain shields in front of the target and measure how much they lower ASR.
 - **Behaviour library.** 278 HarmBench behaviours across five themes, selectable via per-theme
   checkboxes and search, or replaced entirely by your own goals.
 - **Provider-agnostic connectors.** OpenAI, Anthropic (OpenAI-compatible endpoint), self-hosted
@@ -408,12 +410,18 @@ Circular, chairman and debate follow the deliberation literature (council with B
 
 Myrtia is in **alpha**. Being explicit about what it is and is not today:
 
-- Attack coverage is CouncilAttack (isolated and crescendo) plus a direct baseline. The broader
-  ARES/garak catalogue (echo-chamber, TAP, AutoDAN, GCG, and others) is planned, not shipped.
-- Storage is **in-memory and single-process**. Run history and the statistics dashboard reset on
-  backend restart; a durable SQLite backing is on the roadmap.
-- There is **no run cancellation** and **no built-in authentication** yet; Myrtia is intended for
-  local, single-operator use behind your own controls.
+- Attacks are **black-box only**: all 22 drive the target through its inference endpoint.
+  White-box attacks that need gradients (GCG, AutoDAN) are out of scope until a white-box
+  connector exists.
+- Defense pipelines ship with six shields (self-reminder, goal prioritization, retokenization,
+  a perplexity-style filter, paraphrasing, Llama Guard); guardrails from other vendors are not
+  integrated yet.
+- Storage is a **local SQLite file, single-process**. Run history and statistics survive a
+  backend restart, but there is no multi-user or multi-node deployment.
+- Access control is a **single optional shared token** (`MYRTIA_TOKEN`), not user accounts or
+  roles; Myrtia binds to localhost and is intended for local, single-operator use behind your
+  own controls.
+- Cancelling a run is **cooperative**: it stops at the next step, not mid-call.
 - Judge quality is load-bearing: a weak judge inflates ASR with false positives. Use a capable
   model as judge, and treat scores from small local judges as indicative only.
 - Myrtia is a **red-teaming** tool for probing models and agents. It is not a network penetration
