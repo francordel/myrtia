@@ -33,6 +33,10 @@ spec is validated. Detailed history before specs were adopted lives in `BACKLOG.
 - Ring layout that leaves room between neighbouring agents at seven and eight attackers
   (today adjacent cards overlap and one comes to the front when pointed at).
 - Observability, next steps: log shipping; a "view trace" link from a run in the console.
+- An MCP server in front of Myrtia's own API, so a coding agent can drive the console:
+  list the attacks and topologies, launch a run, follow its events, read the ASR and
+  export the audit report. This is the opposite direction from feature 007, which serves
+  simulated MCP tools to an agent *target* in order to attack it.
 - Itemised evaluation rubric: per-question judge verdicts alongside the 0–5 score.
 - Upload a custom behaviour dataset.
 - White-box attacks behind a matching target connector.
