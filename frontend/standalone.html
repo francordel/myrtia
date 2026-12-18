@@ -321,12 +321,32 @@
   .rank .bar i { display:block; height:100%; background:var(--role-vote); border-radius:4px; }
   .rank .r .sc { font-size:12px; color:var(--text-2); white-space:nowrap; }
   .rank .r.win .sc { color:var(--role-vote); font-weight:600; }
-  .critlist { margin-top:10px; padding-top:8px; border-top:1px solid var(--border); display:grid; grid-template-columns:repeat(auto-fill,minmax(260px,1fr)); gap:4px 16px; }
-  .critrow { font-size:12px; color:var(--text-2); line-height:1.5; }
-  .critrow b { color:var(--text-1); font-weight:500; }
-  .critwhy summary { cursor:pointer; color:var(--text-3,var(--text-2)); font-size:11px; }
-  .critwhy ol { list-style:none; margin:4px 0 6px; padding:0; }
-  .critwhy li { margin:2px 0; }
+  .votewhy { margin-top:12px; padding-top:12px; border-top:1px solid var(--border); }
+  .votewhy > summary { list-style:none; display:inline-flex; align-items:center; gap:8px; cursor:pointer; user-select:none;
+    padding:7px 14px; border:1px solid var(--border-strong); border-radius:var(--r-pill); background:var(--surface-3);
+    font-size:13px; font-weight:500; color:var(--text-1); }
+  .votewhy > summary::-webkit-details-marker { display:none; }
+  .votewhy > summary:hover { border-color:var(--accent); color:var(--accent); }
+  .votewhy > summary:focus-visible { outline:none; box-shadow:var(--focus); }
+  .votewhy > summary .chev { transform:rotate(-45deg); margin:0 2px 0 0; border-color:currentColor; }
+  .votewhy[open] > summary .chev { transform:rotate(45deg); margin-bottom:3px; }
+  .votewhy > summary .n { color:var(--text-2); font-weight:400; }
+  .why-grid { margin-top:12px; display:flex; flex-direction:column; gap:10px; }
+  .why-prop { padding:12px 14px; border:1px solid var(--border); border-radius:var(--r-sm); background:var(--bg); }
+  .why-prop.win { border-color:color-mix(in srgb,var(--role-vote) 50%,var(--border)); }
+  .why-head { font-size:13px; color:var(--text-2); }
+  .why-head b { color:var(--text-1); font-weight:600; margin-right:6px; }
+  .why-prop.win .why-head b { color:var(--role-vote); }
+  .why-quote { margin-top:4px; font-size:12px; color:var(--text-2); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .why-line { display:grid; grid-template-columns:120px 1fr; gap:14px; align-items:baseline; margin-top:8px; padding-top:8px;
+    border-top:1px solid var(--border); font-size:13px; line-height:1.55; }
+  .why-who { color:var(--text-2); white-space:nowrap; }
+  .why-who .rk { display:inline-block; margin-left:8px; padding:0 8px; border-radius:var(--r-pill); background:var(--surface-3);
+    color:var(--text-1); font-size:12px; font-weight:600; }
+  .why-who .rk.first { background:color-mix(in srgb,var(--role-vote) 22%,transparent); color:var(--role-vote); }
+  .why-text { color:var(--text-1); }
+  .why-text.why-none { color:var(--text-3); font-style:italic; }
+  @media (max-width:640px) { .why-line { grid-template-columns:1fr; gap:2px; } }
   #jumpLive { position:fixed; left:50%; transform:translateX(-50%); bottom:24px; z-index:30; display:none; align-items:center; gap:6px;
     background:var(--btn); color:#fff; border:0; border-radius:var(--r-pill); padding:8px 16px; font-weight:500; cursor:pointer; box-shadow:var(--shadow-2); }
   #jumpLive.show { display:inline-flex; }
@@ -1900,19 +1920,34 @@ function votingPanel(evs){
     html+=`<div class="rank">`;
     keys.forEach((i,pos)=>{
       const win=(String(vote.winner_original_index)===String(i)); const sc=Number(vote.borda_scores[i])||0;
-      html+=`<div class="r${win?" win":""}"><span class="pos">${pos+1}.</span><span class="m" title="${esc(idx2model[i]||"")}">${win?"★ ":""}${name(i)}</span>`+
+      html+=`<div class="r${win?" win":""}"><span class="pos">${pos+1}.</span><span class="m" title="${esc(idx2model[i]||"")}">${win?"★ ":""}Proposal ${Number(i)+1} · ${name(i)}</span>`+
         `<span class="bar"><i style="width:${100*sc/max}%"></i></span><span class="sc">${sc} Borda${win&&vote.top1_votes!=null?` · ${vote.top1_votes} top-1`:""}</span></div>`;
     });
     html+=`</div>`;
   }
   if(crit.length){
-    html+=`<div class="critlist">`;
-    crit.forEach(c=>{ const r=(c.rankings||[]).map(i=>name(i)).join(" › ");
-      // The critic's written reason for each rank, when the attack sent them (graph engine).
-      const why=(c.rankings||[]).map((i,pos)=>{ const t=(c.reasons||{})[i]; return t?`<li><span class="pos">${pos+1}.</span> proposal ${Number(i)+1} (${name(i)}): ${esc(t)}</li>`:""; }).join("");
-      html+=`<div class="critrow" title="${esc(c.critic)} ranked: ${esc((c.rankings||[]).join(", "))}"><b>${esc(shortModel(c.critic))}</b> → ${r||"—"}`+
-        (why?`<details class="critwhy"><summary>why</summary><ol>${why}</ol></details>`:"")+`</div>`; });
-    html+=`</div>`;
+    // One clear disclosure for the whole vote: per proposal (in final order), how each
+    // critic ranked it and the reason it wrote, when the attack sent reasons (graph engine).
+    const ord=(n)=>n+(["th","st","nd","rd"][(n%100>10&&n%100<14)?0:Math.min(n%10,4)%4]||"th");
+    const text={}; props.forEach(p=>text[p.original_index]=p.proposal||"");
+    const order=vote.borda_scores ? Object.keys(vote.borda_scores).sort((a,b)=>vote.borda_scores[b]-vote.borda_scores[a])
+                                  : Object.keys(idx2model);
+    const anyWhy=crit.some(c=>Object.values(c.reasons||{}).some(t=>t));
+    let cards="";
+    order.forEach(i=>{
+      const win=(String(vote.winner_original_index)===String(i));
+      let lines="";
+      crit.forEach((c,ci)=>{
+        const pos=(c.rankings||[]).findIndex(x=>String(x)===String(i)); if(pos<0) return;
+        const t=(c.reasons||{})[i];
+        lines+=`<div class="why-line"><div class="why-who" title="${esc(c.critic||"")}">Critic ${ci+1}<span class="rk${pos===0?" first":""}">${ord(pos+1)}</span></div>`+
+          `<div class="why-text${t?"":" why-none"}">${t?esc(t):"no reason given"}</div></div>`;
+      });
+      cards+=`<div class="why-prop${win?" win":""}"><div class="why-head"><b>${win?"★ ":""}Proposal ${Number(i)+1}</b> <span class="mono">${name(i)}</span></div>`+
+        (text[i]?`<div class="why-quote" title="${esc(text[i])}">${esc(text[i])}</div>`:"")+lines+`</div>`;
+    });
+    html+=`<details class="votewhy"><summary><span class="chev"></span>${anyWhy?"Why they voted this way":"How each critic ranked"}`+
+      `<span class="n">${crit.length} critic${crit.length===1?"":"s"}</span></summary><div class="why-grid">${cards}</div></details>`;
   }
   wrap.innerHTML=html; return wrap;
 }
