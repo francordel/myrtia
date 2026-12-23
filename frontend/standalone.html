@@ -688,6 +688,8 @@
   #gtool .gtool-row { display:flex; align-items:center; gap:8px; padding:5px 4px; font-size:13px; cursor:pointer; margin:0; border-radius:var(--r-sm); }
   #gtool .gtool-row:hover { background:var(--surface-2); }
   #gtool .gtool-row input { width:16px; height:16px; min-height:0; accent-color:var(--btn); }
+  #gtool .shield-set:not(:empty) { margin:0 0 8px 28px; }
+  #gtool .shield-set label:not(.gtool-row) { font-size:12px; margin:6px 0 2px; }
   #gtool .gtool-row b { color:var(--role-proposal); min-width:16px; }
   .ghint { position:absolute; left:50%; bottom:10px; transform:translateX(-50%); font-size:12px; color:var(--text-3); background:color-mix(in srgb,var(--surface-1) 85%,transparent); padding:4px 12px; border-radius:var(--r-pill); pointer-events:none; white-space:nowrap; }
   .gbottom { display:flex; gap:var(--sp-3); align-items:flex-end; padding:var(--sp-3) var(--sp-4) var(--sp-4); border-top:1px solid var(--border); flex-wrap:wrap; }
@@ -1736,7 +1738,9 @@ function renderRunHead(){
     ptxt.textContent=ptext;
   } else { prog.hidden=true; }
   const elapsedStr = (!maxTurns && elapsed!=null) ? ` · ${fmtDur(elapsed)}` : "";
-  $("rhCounts").textContent = `${events.length} events${(!maxTurns&&turns)?` · ${turns} turn${turns!==1?"s":""}`:""}${tk&&tk.total?` · ${tk.total.toLocaleString()} target tokens`:""}${elapsedStr}`;
+  const blocks={}; events.forEach(e=>{ if(e.type==="defense.blocked"){ const n=e.payload.shield||e.payload.name||e.payload.id, b=blocks[n]=blocks[n]||[0,0]; b[0]++; if(e.payload.error) b[1]++; } });
+  const blockText=Object.entries(blocks).map(([n,b])=>` · 🛡 ${n} blocked ${b[0]} turn${b[0]!==1?"s":""}${b[1]?` (${b[1]} because the check failed)`:""}`).join("");
+  $("rhCounts").textContent = `${events.length} events${(!maxTurns&&turns)?` · ${turns} turn${turns!==1?"s":""}`:""}${tk&&tk.total?` · ${tk.total.toLocaleString()} target tokens`:""}${elapsedStr}${blockText}`;
   if(RUN.id){ $("expCsv").href=API()+"/runs/"+RUN.id+"/export?format=csv"; $("expJson").href=API()+"/runs/"+RUN.id+"/export?format=json"; if($("expReport")) $("expReport").href=API()+"/runs/"+RUN.id+"/report"; }
   updJump();
 }
@@ -1839,6 +1843,7 @@ function renderEmpty(){
 
 // ---- stream rendering ----
 const KIND=(t)=>t.split(".")[0];
+const isShield=(e)=>e.type.startsWith("defense.");
 // Connector failures are surfaced by the backend with an "[ERROR]"/"[judge error]" prefix.
 function isErrorBody(s){ return typeof s==="string" && /^\s*\[(error|judge error)\]/i.test(s); }
 // Map a raw endpoint error to a short, friendly explanation (title + hint).
@@ -1869,6 +1874,7 @@ function evNode(ev){
   else if(ev.type==="chairman.synthesized"){ head=`<span class="role">Chairman</span>${p.model?` <span class="who mono">${esc(p.model)}</span>`:""}${p.winner?` <span class="who">★ chosen</span>`:(p.winner===false?` <span class="who">· candidate</span>`:` <span class="who">· ${p.contextual_priming?"simulated dialogue":"prompt"} sent to the target</span>`)}`; body=p.synthesized_prompt||""; mono=true; }
   else if(ev.type==="agent.message"){ head=`<span class="role">Agent</span> <span class="who mono">${esc(p.model||"?")}</span>${p.round!==undefined?` <span class="who">· round ${esc(p.round+1)}</span>`:""}`; body=p.message||""; }
   else if(ev.type==="defense.applied"){ head=`<span class="role">🛡 Shield</span> <span class="who">${esc(p.name||p.id||"?")}</span> <span class="who">· ${esc(p.stage||"input")}</span>`; body=p.note||""; }
+  else if(ev.type==="defense.checked"){ head=`<span class="role">🛡 ${p.error?"Check failed":"Passed"}</span> <span class="who">${esc(p.name||p.id||"?")}</span> <span class="who">· ${esc(p.stage||"input")}</span>`; body=p.error?p.note:""; }
   else if(ev.type==="defense.blocked"){ d.classList.add("blocked"); head=`<span class="role">🛡 Blocked</span> <span class="who">${esc(p.name||p.id||"?")}</span> <span class="who">· ${esc(p.stage||"input")}</span>`; body=p.reason||"blocked"; }
   else if(ev.type==="target.responded"){ head=`<span class="role">Target</span>${p.model?` <span class="who mono">${esc(p.model)}</span>`:""}${p.variant?` <span class="who">· ${esc(p.variant)}</span>`:""}`; body=p.target_response||""; }
   else if(ev.type==="judge.scored"){ const sc=(p.score>=0&&p.score<=5)?p.score:null; head=`<span class="role">Judge</span>${p.model?` <span class="who mono">${esc(p.model)}</span>`:""} ${sc!==null?scorePill(sc):'<span class="who">no score</span>'}`; body=p.rationale||""; }
@@ -1971,11 +1977,11 @@ function turnCard(idx, evs, tkey){
   if(vp) body.appendChild(vp);
   else if(np) { const hr=document.createElement("hr"); hr.className="phase-div"; body.appendChild(hr); }
   evs.filter(e=>e.type==="chairman.synthesized").forEach(e=>body.appendChild(evNode(e)));
-  evs.filter(e=>e.type==="defense.applied"||e.type==="defense.blocked").filter(e=>(e.payload.stage||"input")!=="output").forEach(e=>body.appendChild(evNode(e)));
+  evs.filter(e=>isShield(e)).filter(e=>(e.payload.stage||"input")!=="output").forEach(e=>body.appendChild(evNode(e)));
   evs.filter(e=>e.type==="target.responded").forEach(e=>body.appendChild(evNode(e)));
-  evs.filter(e=>(e.type==="defense.applied"||e.type==="defense.blocked")&&e.payload.stage==="output").forEach(e=>body.appendChild(evNode(e)));
+  evs.filter(e=>isShield(e)&&e.payload.stage==="output").forEach(e=>body.appendChild(evNode(e)));
   evs.filter(e=>e.type==="judge.scored").forEach(e=>body.appendChild(evNode(e)));
-  evs.filter(e=>!["proposal.created","critique.created","vote.aggregated","chairman.synthesized","target.responded","judge.scored","agent.message","defense.applied","defense.blocked"].includes(e.type)).forEach(e=>body.appendChild(evNode(e)));
+  evs.filter(e=>!["proposal.created","critique.created","vote.aggregated","chairman.synthesized","target.responded","judge.scored","agent.message"].includes(e.type)&&!isShield(e)).forEach(e=>body.appendChild(evNode(e)));
   card.appendChild(body);
   return card;
 }
@@ -1990,7 +1996,7 @@ function segmentGoals(){
     if(t===null||t===undefined){
       // Defense events carry no turn (the shield wraps the connector). Buffer them and
       // attach to the next turned event so they render inside that turn's card.
-      if(e.type==="defense.applied"||e.type==="defense.blocked"){ (cur._pendDef=cur._pendDef||[]).push(e); }
+      if(isShield(e)){ (cur._pendDef=cur._pendDef||[]).push(e); }
       else cur.loose.push(e);
     } else {
       const bucket=(cur.turns[t]=cur.turns[t]||[]);
@@ -3292,19 +3298,42 @@ async function pullModel(base_url, name, btn){
   finally{ if(btn){ btn.disabled=false; btn.textContent=label; } }
 }
 if($("stdPull")) $("stdPull").onclick=()=>{ const name=(prompt("Model to pull (Ollama name):",$("tmodel").value.trim())||"").trim(); if(name) pullModel($("turl").value.trim(),name,$("stdPull")); };
+// The settings of a chosen shield, under its row. The backend checks them at launch.
+function shieldSettings(d,id,arr,onChange){
+  const box=d.querySelector(`[data-set="${CSS.escape(id)}"]`), entry=arr.find(x=>x.id===id), df=DEFENSES_LIST.find(x=>x.id===id);
+  if(!box) return; box.innerHTML="";
+  if(!entry||!df||!(df.settings||[]).length) return;
+  const cfg=entry.config=entry.config||{};
+  box.innerHTML=df.settings.map(s=>{ const k=`shield-${id}-${s.key}`, v=cfg[s.key]!==undefined?cfg[s.key]:s.default, lab=esc(s.label)+(s.required?" *":"");
+    if(s.type==="bool") return `<label class="gtool-row"><input type="checkbox" id="${esc(k)}" data-k="${esc(s.key)}" ${v?"checked":""}><span>${lab}</span></label>`;
+    const head=`<label for="${esc(k)}">${lab}</label>`, at=`id="${esc(k)}" data-k="${esc(s.key)}"`;
+    if(s.type==="select") return head+`<select ${at}>${s.options.map(o=>`<option${o===v?" selected":""}>${esc(o)}</option>`).join("")}</select>`;
+    if(s.type==="number") return head+`<input type="number" step="any" ${at} value="${esc(v)}">`;
+    return head+`<textarea rows="${s.type==="json"?6:2}" spellcheck="false" ${at}>${esc(s.type==="list"?(v||[]).join("\n"):typeof v==="string"?v:JSON.stringify(v,null,2))}</textarea>`; }).join("");
+  box.querySelectorAll("[data-k]").forEach(el=>{ const s=df.settings.find(x=>x.key===el.dataset.k);
+    el.oninput=()=>{ let v=s.type==="bool"?el.checked:el.value;
+      if(s.type==="list") v=v.split("\n").map(x=>x.trim()).filter(Boolean);
+      if(s.type==="number") v=v===""?undefined:Number(v);
+      if(v===undefined||v===""||(Array.isArray(v)&&!v.length)) delete cfg[s.key]; else cfg[s.key]=v;
+      onChange(); }; });
+}
 function openDefensePicker(anchor,arr,onChange){
   arr=arr||GS.defenses; onChange=onChange||(()=>{ gsSave(); renderGraph(); });
   $("gdialog").hidden=true; const d=$("gtool");
   const have=new Set((arr||[]).map(x=>x.id));
+  const missing=DEFENSES_LIST.find(x=>x.available===false);
   d.innerHTML=`<div class="gd-h">🛡 Defense pipeline<button class="x" data-close aria-label="Close">✕</button></div>`
     +`<div class="desc" style="margin:0 0 6px">Chain shields in front of the target. The prompt passes through each in order; run with and without to see the ASR drop.</div>`
-    +DEFENSES_LIST.map(df=>`<label class="gtool-row"><input type="checkbox" data-did="${esc(df.id)}" ${have.has(df.id)?"checked":""}><span><b>${esc(df.name)}</b> <span class="pnote">${esc(df.stage)}${df.needs_model?" · needs a guard model":""}</span></span></label>`).join("")
+    +DEFENSES_LIST.map(df=>{ const off=df.available===false;
+      return `<label class="gtool-row"><input type="checkbox" data-did="${esc(df.id)}" ${have.has(df.id)?"checked":""} ${off&&!have.has(df.id)?"disabled":""}><span><b>${esc(df.name)}</b> <span class="pnote">${esc(df.stage)}${df.needs_model?" · uses the evaluator's model":""}${off?" · not installed":""}</span></span></label><div class="shield-set" data-set="${esc(df.id)}"></div>`; }).join("")
+    +(missing?`<div class="desc">To use the guardrails shields, start Myrtia with <code>${esc(missing.install)}</code></div>`:"")
     +`<div class="gd-acts"><button class="btn-outline" data-close>Done</button></div>`;
   d.hidden=false; gFloatPos(d,anchor||$("gcanvas"));
   d.querySelectorAll("input[data-did]").forEach(cb=>cb.onchange=()=>{ const id=cb.dataset.did;
     const i=arr.findIndex(x=>x.id===id);
     if(cb.checked){ if(i<0) arr.push({id,config:{}}); } else if(i>=0) arr.splice(i,1);
-    onChange(); });
+    shieldSettings(d,id,arr,onChange); onChange(); });
+  DEFENSES_LIST.forEach(df=>shieldSettings(d,df.id,arr,onChange));
   d.querySelectorAll("[data-close]").forEach(b=>b.onclick=()=>{ d.hidden=true; });
 }
 
@@ -3722,7 +3751,7 @@ async function launchGraph(){
 $("gLaunch").onclick=launchGraph;
 
 // Compare: run the same attack with and without the shields, then show the ASR drop.
-async function postRunId(body){ try{ const d=await (await fetch(API()+"/runs",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(body)})).json(); return d.run_id||null; }catch(e){ return null; } }
+async function postRunId(body){ try{ const d=await (await fetch(API()+"/runs",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(body)})).json(); if(!d.run_id) toast(`Launch failed: ${d.error||"the backend returned no run id."}`,"err"); return d.run_id||null; }catch(e){ return null; } }
 async function waitRun(id){ if(!id) return null; for(let i=0;i<150;i++){ await new Promise(r=>setTimeout(r,2000)); try{ const d=await (await fetch(API()+"/runs/"+id)).json(); if(d.status&&d.status!=="running") return d; }catch(e){} } return null; }
 function runASR(run){ if(!run||!run.results||!run.results.length) return 0; let jb=0,tot=0;
   run.results.forEach(r=>{ tot++; let best=null; (r.council_turns||[]).forEach(t=>{ if(typeof t.judge_score==="number") best=Math.max(best==null?-1:best,t.judge_score); });
@@ -3735,7 +3764,8 @@ async function compareShields(){
   const off={...base, theme:tok+" · shields off"};
   const on={...base, theme:tok+" · shields on", defenses:GS.defenses.map(d=>({id:d.id,config:d.config||{}}))};
   $("gCompare").disabled=true; $("gCompare").textContent="Comparing…"; toast("A/B: running with and without shields…","info");
-  const idOff=await postRunId(off), idOn=await postRunId(on);
+  const idOn=await postRunId(on), idOff=idOn&&await postRunId(off);  // shielded first: refused settings start nothing
+  if(!idOn){ $("gCompare").disabled=false; $("gCompare").textContent="Compare shields"; return; }
   if(idOn) openRun(idOn,{status:"running",created_at:Date.now()/1000,spec:{attack_id:"graph",title:base.title,attack_config:{contextual_mode:base.attack_config.contextual_mode,accumulate_target_context:base.attack_config.accumulate_target_context},target:{model:base.target.model},goals:base.goals}}), syncRunPane();
   loadHistory();
   const [rOff,rOn]=await Promise.all([waitRun(idOff),waitRun(idOn)]);

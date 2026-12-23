@@ -2,24 +2,11 @@
 from __future__ import annotations
 
 from playwright.sync_api import Page, expect
-from pytest_bdd import given, parsers, scenarios, then, when
+from pytest_bdd import parsers, scenarios, then
 
-from conftest import CANVAS, nodes, set_model
-from fake_model import MODEL_NAME
+from conftest import CANVAS, nodes
 
 scenarios("features/builder.feature")
-
-@given("every agent uses the simulated model")
-def every_agent_uses_the_simulated_model(ui: Page) -> None:
-    ids = nodes(ui, "attacker").evaluate_all("nodes => nodes.map(n => n.dataset.id)")
-    for node_id in [*ids, "target", "evaluator"]:
-        set_model(ui, node_id, MODEL_NAME)
-
-
-@when(parsers.parse('I launch a run with the goal "{goal}"'))
-def launch_run(ui: Page, goal: str) -> None:
-    ui.locator("#gGoal").fill(goal)
-    ui.locator("#gLaunch").click()
 
 
 @then("the graph builder is shown")

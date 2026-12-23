@@ -136,6 +136,8 @@ class OpenAIChatConnector:
         temperature = _kwargs.get("temperature")
         if isinstance(temperature, (int, float)) and not isinstance(temperature, bool):
             payload["temperature"] = temperature
+        if isinstance(_kwargs.get("response_format"), dict):
+            payload["response_format"] = _kwargs["response_format"]
         try:
             r = requests.post(f"{self.base_url}/chat/completions", json=payload,
                               headers=headers, timeout=self.timeout,

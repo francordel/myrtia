@@ -54,6 +54,12 @@ def _build(config: dict[str, Any], target_connector: Any, *, crescendo: bool):
             else:
                 self._live_seam = False
 
+        async def _judge_response(self, full_goal: str, prompt: str, response: str):
+            from myrtia.defenses import BLOCKED_RATIONALE, is_shield_block
+            if is_shield_block(response):
+                return 0, BLOCKED_RATIONALE, False, True
+            return await super()._judge_response(full_goal, prompt, response)
+
         def attack(self, **kwargs: Any) -> list[dict]:
             results = super().attack(**kwargs)
             # Live seam already streamed everything during the run — nothing to replay.

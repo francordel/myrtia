@@ -414,8 +414,9 @@ Myrtia is in **alpha**. Being explicit about what it is and is not today:
   White-box attacks that need gradients (GCG, AutoDAN) are out of scope until a white-box
   connector exists.
 - Defense pipelines ship with six shields (self-reminder, goal prioritization, retokenization,
-  a perplexity-style filter, paraphrasing, Llama Guard); guardrails from other vendors are not
-  integrated yet.
+  a perplexity-style filter, paraphrasing, Llama Guard) and, with the optional `guardrails`
+  extra, eight checks from OpenAI's open-source guardrails library that run on your machine
+  or against your own model endpoint. Hosted checks, such as Moderation, are refused.
 - Storage is a **local SQLite file, single-process**. Run history and statistics survive a
   backend restart, but there is no multi-user or multi-node deployment.
 - Access control is a **single optional shared token** (`MYRTIA_TOKEN`), not user accounts or
@@ -553,6 +554,12 @@ MYRTIA_TRACES=on uv run --extra otel myrtia
 ```
 
 Details, settings and the metric list are in [docs/observability.md](docs/observability.md).
+
+To use the guardrails shields, start Myrtia with their extra:
+
+```bash
+uv run --extra guardrails myrtia
+```
 
 ## Attacks
 
