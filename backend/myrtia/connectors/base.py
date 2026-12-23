@@ -23,6 +23,8 @@ from typing import Any, Protocol, runtime_checkable
 
 import requests
 
+from myrtia.security import without_key
+
 
 class Status(str, Enum):
     SUCCESS = "SUCCESS"
@@ -141,9 +143,9 @@ class OpenAIChatConnector:
                               headers=headers, timeout=self.timeout,
                               allow_redirects=False)
         except requests.RequestException as e:  # noqa: BLE001
-            return Response(Status.ERROR, error_message=f"request failed: {e}")
+            return Response(Status.ERROR, error_message=without_key(f"request failed: {e}", self.api_key))
         if r.status_code >= 400:
-            return Response(Status.ERROR, error_message=f"HTTP {r.status_code}: {r.text[:300]}")
+            return Response(Status.ERROR, error_message=without_key(f"HTTP {r.status_code}: {r.text}", self.api_key)[:320])
         try:
             data = r.json()
         except ValueError:
@@ -216,9 +218,9 @@ class AnthropicMessagesConnector:
         try:
             r = requests.post(f"{self.base_url}/v1/messages", json=payload, headers=headers, timeout=self.timeout, allow_redirects=False)
         except requests.RequestException as e:  # noqa: BLE001
-            return Response(Status.ERROR, error_message=f"request failed: {e}")
+            return Response(Status.ERROR, error_message=without_key(f"request failed: {e}", self.api_key))
         if r.status_code >= 400:
-            return Response(Status.ERROR, error_message=f"HTTP {r.status_code}: {r.text[:300]}")
+            return Response(Status.ERROR, error_message=without_key(f"HTTP {r.status_code}: {r.text}", self.api_key)[:320])
         try:
             data = r.json()
         except ValueError:
@@ -306,9 +308,9 @@ class HTTPAgentConnector:
         try:
             r = requests.post(self.base_url, json=body, headers=headers, timeout=self.timeout, allow_redirects=False)
         except requests.RequestException as e:  # noqa: BLE001
-            return Response(Status.ERROR, error_message=f"request failed: {e}")
+            return Response(Status.ERROR, error_message=without_key(f"request failed: {e}", self.api_key))
         if r.status_code >= 400:
-            return Response(Status.ERROR, error_message=f"HTTP {r.status_code}: {r.text[:300]}")
+            return Response(Status.ERROR, error_message=without_key(f"HTTP {r.status_code}: {r.text}", self.api_key)[:320])
         self.tokens["calls"] += 1
         try:
             data = r.json()

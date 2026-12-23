@@ -115,6 +115,14 @@ def _build(config: dict[str, Any], target_connector: Any, *, crescendo: bool):
     # Crescendo = accumulate the target conversation across turns; isolated = each
     # turn is a fresh standalone prompt. Explicit config wins over the flavor default.
     cfg.setdefault("accumulate_target_context", crescendo)
+    # The vendored attack sends one key to every OpenAI-style council endpoint, so the
+    # target's key is handed over only when all of them are the target's own server.
+    from myrtia.connectors.factory import role_auth
+    extra = cfg.get("model_endpoints")
+    endpoints = [cfg["ollama_endpoint"], cfg.get("chairman_endpoint"), cfg.get("judge_endpoint"),
+                 *(extra.values() if isinstance(extra, dict) else [])]
+    keys = {role_auth(cfg, "aux", e)[0] for e in endpoints if e}
+    cfg["api_key"] = keys.pop() if len(keys) == 1 else None
     # Unique per-run checkpoint. CouncilAttack RESUMES from an existing
     # council_attacks.json (reusing completed goals and skipping the whole
     # deliberation), which would suppress all live events on any re-run with the

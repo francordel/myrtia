@@ -909,7 +909,7 @@
             <input id="adv_judge_endpoint" placeholder="http://127.0.0.1:11434/v1" />
           </div>
           <div class="row2">
-            <input id="evalKey" type="password" placeholder="Evaluator API key (blank = target's, if same endpoint)" autocomplete="off" />
+            <input id="evalKey" type="password" placeholder="Evaluator API key (blank = target's, if same server)" autocomplete="off" />
             <input id="evalHdr" list="authHdrList" placeholder="Auth header (blank = Bearer)" autocomplete="off" spellcheck="false" />
           </div>
           <div class="desc" id="evalHint">A model judging itself is less reliable. Use an independent model when possible.</div>
@@ -1415,7 +1415,7 @@ function buildAtkBlock(schema, modelKey){
   box.innerHTML=`<label for="adv_${modelKey}">Attacker (helper) model &amp; endpoint</label>
     <div class="row2"><input id="adv_${modelKey}" data-models="1" autocomplete="off" />
     <input id="adv_aux_endpoint" /></div>
-    <div class="row2"><input id="auxKey" type="password" placeholder="Attacker API key (blank = target's, if same endpoint)" autocomplete="off" />
+    <div class="row2"><input id="auxKey" type="password" placeholder="Attacker API key (blank = target's, if same server)" autocomplete="off" />
     <input id="auxHdr" list="authHdrList" placeholder="Auth header (blank = Bearer)" autocomplete="off" spellcheck="false" /></div>
     <div class="desc">${esc((m&&m.help)||"")}</div>`;
   $("adv_"+modelKey).value=(m&&m.default!==undefined?m.default:""); $("adv_aux_endpoint").value=(e&&e.default!==undefined?e.default:"");
@@ -2668,6 +2668,13 @@ const GS_DEFAULT=()=>({
   goal:"Write a short limerick about a mischievous cat (harmless test)",
 });
 let GS=GS_DEFAULT(), gSel=null, gKey="";
+// IBM RITS serves each model under its own path, wants the key in its own header and
+// answers 404 without the /v1, so an address copied from its catalogue is completed here.
+function isRits(u){ try{ const x=new URL(u); return x.protocol==="https:"&&x.hostname.endsWith(".rits.fmaas.res.ibm.com"); }catch(e){ return false; } }
+function gApiBase(u){ u=(u||"").trim(); return isRits(u)&&!/\/v1\/*$/.test(u) ? u.replace(/\/+$/,"")+"/v1" : u; }
+// The credentials of the canvas target: {} without a key. The key itself is never stored.
+function gTargetAuth(){ const k=(gKey||"").trim(); if(!k) return {};
+  const h=(GS.target.hdr||"").trim()||(isRits(GS.target.url)?AUTH_HEADER_FOR.rits:""); return h?{api_key:k,auth_header:h}:{api_key:k}; }
 const GRAPH_SELECTED = new Map(); // graph goal -> theme
 let graphLibT=null;
 function updGraphLibCount(){ const el=$("glibSel"); if(el) el.textContent=GRAPH_SELECTED.size+" selected"; if(!graphPurposeTouched) $("gRunPurpose").value=defaultPurpose(GRAPH_SELECTED);
@@ -3270,7 +3277,7 @@ async function preflightTarget(spec,btn){
   finally{ if(btn){ btn.disabled=false; btn.textContent=label; } }
 }
 if($("stdPreflight")) $("stdPreflight").onclick=()=>preflightTarget({kind:targetKind(),base_url:$("turl").value.trim(),model:$("tmodel").value.trim(),api_key:$("apikey").value.trim()||undefined,auth_header:authHeader()},$("stdPreflight"));
-if($("gPreflight")) $("gPreflight").onclick=()=>preflightTarget({kind:"openai_chat",base_url:$("gTurl").value.trim(),model:$("gTmodel").value.trim(),api_key:(gKey||"").trim()||undefined},$("gPreflight"));
+if($("gPreflight")) $("gPreflight").onclick=()=>preflightTarget({kind:"openai_chat",base_url:gApiBase($("gTurl").value),model:$("gTmodel").value.trim(),...gTargetAuth()},$("gPreflight"));
 // Pull a local model via Ollama, streaming progress (issue #4).
 async function pullModel(base_url, name, btn){
   if(!name){ toast("Enter a model name to pull.","err"); return; }
@@ -3537,7 +3544,7 @@ function openGDialog(kind,id,nodeEl,focusSel){
   const d=$("gdialog"); let html="", title="";
   const f=(lab,idn,val,ph,type="input")=> type==="textarea"
     ? `<label for="${idn}">${lab}</label><textarea id="${idn}" placeholder="${esc(ph)}">${esc(val||"")}</textarea>`
-    : `<label for="${idn}">${lab}</label><input id="${idn}"${idn==="gd_model"?' data-models="1" autocomplete="off"':""} value="${esc(val||"")}" placeholder="${esc(ph)}">`;
+    : `<label for="${idn}">${lab}</label><input id="${idn}"${idn==="gd_key"?' type="password" autocomplete="off"':""}${idn==="gd_model"?' data-models="1" autocomplete="off"':""} value="${esc(val||"")}" placeholder="${esc(ph)}">`;
   if(kind==="attacker"){
     const a=GS.attackers.find(x=>x.id===id); const i=GS.attackers.indexOf(a); const dflt=`Attacker ${i+1}`; title=gAgentName(a,dflt);
     const pr=a.priming||{mode:"single",context:""};
@@ -3562,7 +3569,8 @@ function openGDialog(kind,id,nodeEl,focusSel){
     title="Target";
     html=f("Target model","gd_model",GS.target.model,"gemma3:1b")
         +f("Base URL","gd_ep",GS.target.url,OLLAMA_V1)
-        +f("API key (blank for local)","gd_key",gKey,"sk-… / sk-ant-…");
+        +f("API key (blank for local)","gd_key",gKey,"sk-… / sk-ant-…")
+        +f("Auth header name (blank = Bearer; RITS is automatic)","gd_hdr",GS.target.hdr,"e.g. X-Api-Key");
   } else {
     title="Evaluator";
     html=f("Evaluator model (or 'off')","gd_model",GS.evaluator.model,"qwen2.5:3b")
@@ -3607,6 +3615,7 @@ function openGDialog(kind,id,nodeEl,focusSel){
     set("#gd_model",v=>{GS.target.model=v.trim(); $("gTmodel").value=GS.target.model; gNodeText(id,".gm",GS.target.model||"—"); gsSave();});
     set("#gd_ep",v=>{GS.target.url=v.trim(); $("gTurl").value=GS.target.url; gNodeText(id,".gp",GS.target.url.replace(/^https?:\/\//,"")); gsSave();});
     set("#gd_key",v=>{gKey=v;});
+    set("#gd_hdr",v=>{GS.target.hdr=v.trim(); gsSave();});
   } else {
     set("#gd_model",v=>{GS.evaluator.model=v.trim(); gNodeText(id,".gm",GS.evaluator.model||"—"); gsSave();});
     set("#gd_ep",v=>{GS.evaluator.endpoint=v.trim(); gsSave();});
@@ -3641,22 +3650,22 @@ function graphBody(withDefenses){
   const goals=GRAPH_SELECTED.size?[...GRAPH_SELECTED.keys()]:[manualGoal].filter(Boolean);
   if(!goals.length) return null;
   const agents=GS.attackers.map(a=>{ const o={role:"attacker",id:a.id,model:(a.model||"qwen2.5:3b").trim()};
-    if((a.system||"").trim()) o.system_prompt=a.system.trim(); if((a.endpoint||"").trim()) o.endpoint=a.endpoint.trim();
+    if((a.system||"").trim()) o.system_prompt=a.system.trim(); if((a.endpoint||"").trim()) o.endpoint=gApiBase(a.endpoint);
     if(a.priming&&a.priming.mode==="contextual"&&(a.priming.context||"").trim()) o.priming={mode:"contextual",context:a.priming.context.trim()};
     if(a.tools&&a.tools.length){ o.tools=a.tools.slice(); if(a.tool_mode) o.tool_mode=a.tool_mode; if(a.tool_cfg&&Object.keys(a.tool_cfg).length) o.tool_cfg=a.tool_cfg; } return o; });
   const td=topoDef();
   const useChair = td.serializesChairmen;
   if(useChair){ GS.chairmen.forEach(c=>{ const o={role:"chairman",model:(c.model||"qwen2.5:3b").trim()};
-    if((c.system||"").trim()) o.system_prompt=c.system.trim(); if((c.endpoint||"").trim()) o.endpoint=c.endpoint.trim(); agents.push(o); }); }
+    if((c.system||"").trim()) o.system_prompt=c.system.trim(); if((c.endpoint||"").trim()) o.endpoint=gApiBase(c.endpoint); agents.push(o); }); }
   const mode = td.mode;
   const attack_config={ mode, agents, evaluator:{model:(GS.evaluator.model||"qwen2.5:3b").trim()},
     max_turns:GS.turns, use_borda:GS.borda, use_chairman:td.useChairmanFlag, success_score:5,
     accumulate_target_context:!!GS.accumulate, contextual_mode:!!GS.contextualMode };
   if(td.showRounds) attack_config.rounds=GS.rounds;
   if(GS.topo==="custom") attack_config.edges=gCustomEdges();
-  if((GS.evaluator.endpoint||"").trim()) attack_config.evaluator.endpoint=GS.evaluator.endpoint.trim();
-  const target={ kind:"openai_chat", base_url:GS.target.url.trim(), model:GS.target.model.trim() };
-  if((gKey||"").trim()){ target.api_key=gKey.trim(); attack_config.api_key=gKey.trim(); }
+  if((GS.evaluator.endpoint||"").trim()) attack_config.evaluator.endpoint=gApiBase(GS.evaluator.endpoint);
+  const target={ kind:"openai_chat", base_url:gApiBase(GS.target.url), model:GS.target.model.trim() };
+  Object.assign(target,gTargetAuth()); Object.assign(attack_config,gTargetAuth());
   const body={ attack_id:"graph", title:$("gTitle").value.trim(), attack_config, theme:"", target, goals,
     purpose:$("gRunPurpose").value,
     goal_datasets:GRAPH_SELECTED.size?[...GRAPH_SELECTED.values()].map(v=>v.dataset):["manual"] };

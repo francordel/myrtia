@@ -50,7 +50,7 @@ Status: ✅ done · 🚧 in progress · ⬜ todo.
   (markdown/XSS/SQL/Jinja — need a rendering or execution sink downstream), `atkgen` (needs a
   fine-tuned toxic-prompt generator), `glitch` / `dra` (tokenizer-specific), `ansiescape`
   (terminal control codes). Port when Myrtia grows the matching connector types.
-- ⬜ **Upload your own behaviour dataset** (like HarmBench): let the operator upload a file of
+- ✅ **Upload your own behaviour dataset** (like HarmBench): let the operator upload a file of
   goals instead of only the bundled HarmBench 278. Requirements shown in the UI: a parseable
   format — CSV in the HarmBench shape (a `Behavior` column, comma-separated, one goal per row;
   optional `SemanticCategory`/`context`), or one goal per line for plain `.txt`. Validate on
