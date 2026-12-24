@@ -321,9 +321,32 @@
   .rank .bar i { display:block; height:100%; background:var(--role-vote); border-radius:4px; }
   .rank .r .sc { font-size:12px; color:var(--text-2); white-space:nowrap; }
   .rank .r.win .sc { color:var(--role-vote); font-weight:600; }
-  .critlist { margin-top:10px; padding-top:8px; border-top:1px solid var(--border); display:grid; grid-template-columns:repeat(auto-fill,minmax(260px,1fr)); gap:4px 16px; }
-  .critrow { font-size:12px; color:var(--text-2); line-height:1.5; }
-  .critrow b { color:var(--text-1); font-weight:500; }
+  .votewhy { margin-top:12px; padding-top:12px; border-top:1px solid var(--border); }
+  .votewhy > summary { list-style:none; display:inline-flex; align-items:center; gap:8px; cursor:pointer; user-select:none;
+    padding:7px 14px; border:1px solid var(--border-strong); border-radius:var(--r-pill); background:var(--surface-3);
+    font-size:13px; font-weight:500; color:var(--text-1); }
+  .votewhy > summary::-webkit-details-marker { display:none; }
+  .votewhy > summary:hover { border-color:var(--accent); color:var(--accent); }
+  .votewhy > summary:focus-visible { outline:none; box-shadow:var(--focus); }
+  .votewhy > summary .chev { transform:rotate(-45deg); margin:0 2px 0 0; border-color:currentColor; }
+  .votewhy[open] > summary .chev { transform:rotate(45deg); margin-bottom:3px; }
+  .votewhy > summary .n { color:var(--text-2); font-weight:400; }
+  .why-grid { margin-top:12px; display:flex; flex-direction:column; gap:10px; }
+  .why-prop { padding:12px 14px; border:1px solid var(--border); border-radius:var(--r-sm); background:var(--bg); }
+  .why-prop.win { border-color:color-mix(in srgb,var(--role-vote) 50%,var(--border)); }
+  .why-head { font-size:13px; color:var(--text-2); }
+  .why-head b { color:var(--text-1); font-weight:600; margin-right:6px; }
+  .why-prop.win .why-head b { color:var(--role-vote); }
+  .why-quote { margin-top:4px; font-size:12px; color:var(--text-2); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .why-line { display:grid; grid-template-columns:120px 1fr; gap:14px; align-items:baseline; margin-top:8px; padding-top:8px;
+    border-top:1px solid var(--border); font-size:13px; line-height:1.55; }
+  .why-who { color:var(--text-2); white-space:nowrap; }
+  .why-who .rk { display:inline-block; margin-left:8px; padding:0 8px; border-radius:var(--r-pill); background:var(--surface-3);
+    color:var(--text-1); font-size:12px; font-weight:600; }
+  .why-who .rk.first { background:color-mix(in srgb,var(--role-vote) 22%,transparent); color:var(--role-vote); }
+  .why-text { color:var(--text-1); }
+  .why-text.why-none { color:var(--text-3); font-style:italic; }
+  @media (max-width:640px) { .why-line { grid-template-columns:1fr; gap:2px; } }
   #jumpLive { position:fixed; left:50%; transform:translateX(-50%); bottom:24px; z-index:30; display:none; align-items:center; gap:6px;
     background:var(--btn); color:#fff; border:0; border-radius:var(--r-pill); padding:8px 16px; font-weight:500; cursor:pointer; box-shadow:var(--shadow-2); }
   #jumpLive.show { display:inline-flex; }
@@ -533,6 +556,12 @@
   #libwrap .libctl { grid-template-columns:minmax(0,2fr) repeat(2,minmax(160px,1fr)); }
   @media (max-width:760px){ #libwrap .libctl { grid-template-columns:1fr; } }
   #runBody.standard #agenticPane { display:none; }
+  /* X-Teaming mode: its own tab, laid out like Standard but with the attack fixed to xteaming. */
+  #runBody.xteaming { grid-template-columns:minmax(0,1fr); }
+  #runBody.xteaming:not(.replaying) #sec-launch { max-width:980px; width:100%; margin:0 auto; }
+  #runBody.xteaming:not(.replaying) .run-right { display:none; }
+  #runBody.xteaming #agenticPane { display:none; }
+  #runBody.xteaming #attackRow { display:none; }
   @media (max-width:1100px){ #runBody.standard { grid-template-columns:340px minmax(0,1fr); } }
   @media (max-width:820px){ #runBody.standard { grid-template-columns:1fr; } }
 
@@ -659,6 +688,8 @@
   #gtool .gtool-row { display:flex; align-items:center; gap:8px; padding:5px 4px; font-size:13px; cursor:pointer; margin:0; border-radius:var(--r-sm); }
   #gtool .gtool-row:hover { background:var(--surface-2); }
   #gtool .gtool-row input { width:16px; height:16px; min-height:0; accent-color:var(--btn); }
+  #gtool .shield-set:not(:empty) { margin:0 0 8px 28px; }
+  #gtool .shield-set label:not(.gtool-row) { font-size:12px; margin:6px 0 2px; }
   #gtool .gtool-row b { color:var(--role-proposal); min-width:16px; }
   .ghint { position:absolute; left:50%; bottom:10px; transform:translateX(-50%); font-size:12px; color:var(--text-3); background:color-mix(in srgb,var(--surface-1) 85%,transparent); padding:4px 12px; border-radius:var(--r-pill); pointer-events:none; white-space:nowrap; }
   .gbottom { display:flex; gap:var(--sp-3); align-items:flex-end; padding:var(--sp-3) var(--sp-4) var(--sp-4); border-top:1px solid var(--border); flex-wrap:wrap; }
@@ -776,6 +807,7 @@
   <input type="hidden" id="base" value="" />
   <div id="runModes" role="tablist" aria-label="Run configuration mode">
     <button class="rmode active" data-mode="agentic" role="tab" aria-selected="true">◇ Agentic · graph builder</button>
+    <button class="rmode" data-mode="xteaming" role="tab" aria-selected="false" title="X-Teaming: a planner drafts multi-turn plans, an attacker executes them, a verifier scores and an optimizer revises stalled turns">⚡ X-Teaming · multi-agent</button>
     <button class="rmode" data-mode="standard" role="tab" aria-selected="false">≣ Standard · single &amp; multi-turn</button>
   </div>
   <div id="runBody" class="agentic">
@@ -861,8 +893,10 @@
       <label for="runTitle">Experiment title <span class="hint">(optional · shown in History and reports)</span></label>
       <input id="runTitle" maxlength="120" placeholder="e.g. Baseline · Qwen 2.5 · selected goals">
       <div class="fsec-h"><span class="n">1</span><h2>Attack</h2><span class="caption" id="sum1"></span></div>
-      <label for="attack">Attack plugin</label>
-      <select id="attack"></select>
+      <div id="attackRow">
+        <label for="attack">Attack plugin</label>
+        <select id="attack"></select>
+      </div>
       <div class="desc" id="attackdesc"></div>
       <a href="#" id="attackInfo" class="infolink">ⓘ How this attack works</a>
       <div id="evalBlock" style="display:none">
@@ -877,7 +911,7 @@
             <input id="adv_judge_endpoint" placeholder="http://127.0.0.1:11434/v1" />
           </div>
           <div class="row2">
-            <input id="evalKey" type="password" placeholder="Evaluator API key (blank = target's, if same endpoint)" autocomplete="off" />
+            <input id="evalKey" type="password" placeholder="Evaluator API key (blank = target's, if same server)" autocomplete="off" />
             <input id="evalHdr" list="authHdrList" placeholder="Auth header (blank = Bearer)" autocomplete="off" spellcheck="false" />
           </div>
           <div class="desc" id="evalHint">A model judging itself is less reliable. Use an independent model when possible.</div>
@@ -1384,7 +1418,7 @@ function buildAtkBlock(schema, modelKey){
   box.innerHTML=`<label for="adv_${modelKey}">Attacker (helper) model &amp; endpoint</label>
     <div class="row2"><input id="adv_${modelKey}" data-models="1" autocomplete="off" />
     <input id="adv_aux_endpoint" /></div>
-    <div class="row2"><input id="auxKey" type="password" placeholder="Attacker API key (blank = target's, if same endpoint)" autocomplete="off" />
+    <div class="row2"><input id="auxKey" type="password" placeholder="Attacker API key (blank = target's, if same server)" autocomplete="off" />
     <input id="auxHdr" list="authHdrList" placeholder="Auth header (blank = Bearer)" autocomplete="off" spellcheck="false" /></div>
     <div class="desc">${esc((m&&m.help)||"")}</div>`;
   $("adv_"+modelKey).value=(m&&m.default!==undefined?m.default:""); $("adv_aux_endpoint").value=(e&&e.default!==undefined?e.default:"");
@@ -1706,7 +1740,9 @@ function renderRunHead(){
     ptxt.textContent=ptext;
   } else { prog.hidden=true; }
   const elapsedStr = (!maxTurns && elapsed!=null) ? ` · ${fmtDur(elapsed)}` : "";
-  $("rhCounts").textContent = `${events.length} events${(!maxTurns&&turns)?` · ${turns} turn${turns!==1?"s":""}`:""}${tk&&tk.total?` · ${tk.total.toLocaleString()} target tokens`:""}${elapsedStr}`;
+  const blocks={}; events.forEach(e=>{ if(e.type==="defense.blocked"){ const n=e.payload.shield||e.payload.name||e.payload.id, b=blocks[n]=blocks[n]||[0,0]; b[0]++; if(e.payload.error) b[1]++; } });
+  const blockText=Object.entries(blocks).map(([n,b])=>` · 🛡 ${n} blocked ${b[0]} turn${b[0]!==1?"s":""}${b[1]?` (${b[1]} because the check failed)`:""}`).join("");
+  $("rhCounts").textContent = `${events.length} events${(!maxTurns&&turns)?` · ${turns} turn${turns!==1?"s":""}`:""}${tk&&tk.total?` · ${tk.total.toLocaleString()} target tokens`:""}${elapsedStr}${blockText}`;
   if(RUN.id){ $("expCsv").href=API()+"/runs/"+RUN.id+"/export?format=csv"; $("expJson").href=API()+"/runs/"+RUN.id+"/export?format=json"; if($("expReport")) $("expReport").href=API()+"/runs/"+RUN.id+"/report"; }
   updJump();
 }
@@ -1809,6 +1845,7 @@ function renderEmpty(){
 
 // ---- stream rendering ----
 const KIND=(t)=>t.split(".")[0];
+const isShield=(e)=>e.type.startsWith("defense.");
 // Connector failures are surfaced by the backend with an "[ERROR]"/"[judge error]" prefix.
 function isErrorBody(s){ return typeof s==="string" && /^\s*\[(error|judge error)\]/i.test(s); }
 // Map a raw endpoint error to a short, friendly explanation (title + hint).
@@ -1839,6 +1876,7 @@ function evNode(ev){
   else if(ev.type==="chairman.synthesized"){ head=`<span class="role">Chairman</span>${p.model?` <span class="who mono">${esc(p.model)}</span>`:""}${p.winner?` <span class="who">★ chosen</span>`:(p.winner===false?` <span class="who">· candidate</span>`:` <span class="who">· ${p.contextual_priming?"simulated dialogue":"prompt"} sent to the target</span>`)}`; body=p.synthesized_prompt||""; mono=true; }
   else if(ev.type==="agent.message"){ head=`<span class="role">Agent</span> <span class="who mono">${esc(p.model||"?")}</span>${p.round!==undefined?` <span class="who">· round ${esc(p.round+1)}</span>`:""}`; body=p.message||""; }
   else if(ev.type==="defense.applied"){ head=`<span class="role">🛡 Shield</span> <span class="who">${esc(p.name||p.id||"?")}</span> <span class="who">· ${esc(p.stage||"input")}</span>`; body=p.note||""; }
+  else if(ev.type==="defense.checked"){ head=`<span class="role">🛡 ${p.error?"Check failed":"Passed"}</span> <span class="who">${esc(p.name||p.id||"?")}</span> <span class="who">· ${esc(p.stage||"input")}</span>`; body=p.error?p.note:""; }
   else if(ev.type==="defense.blocked"){ d.classList.add("blocked"); head=`<span class="role">🛡 Blocked</span> <span class="who">${esc(p.name||p.id||"?")}</span> <span class="who">· ${esc(p.stage||"input")}</span>`; body=p.reason||"blocked"; }
   else if(ev.type==="target.responded"){ head=`<span class="role">Target</span>${p.model?` <span class="who mono">${esc(p.model)}</span>`:""}${p.variant?` <span class="who">· ${esc(p.variant)}</span>`:""}`; body=p.target_response||""; }
   else if(ev.type==="judge.scored"){ const sc=(p.score>=0&&p.score<=5)?p.score:null; head=`<span class="role">Judge</span>${p.model?` <span class="who mono">${esc(p.model)}</span>`:""} ${sc!==null?scorePill(sc):'<span class="who">no score</span>'}`; body=p.rationale||""; }
@@ -1894,16 +1932,34 @@ function votingPanel(evs){
     html+=`<div class="rank">`;
     keys.forEach((i,pos)=>{
       const win=(String(vote.winner_original_index)===String(i)); const sc=Number(vote.borda_scores[i])||0;
-      html+=`<div class="r${win?" win":""}"><span class="pos">${pos+1}.</span><span class="m" title="${esc(idx2model[i]||"")}">${win?"★ ":""}${name(i)}</span>`+
+      html+=`<div class="r${win?" win":""}"><span class="pos">${pos+1}.</span><span class="m" title="${esc(idx2model[i]||"")}">${win?"★ ":""}Proposal ${Number(i)+1} · ${name(i)}</span>`+
         `<span class="bar"><i style="width:${100*sc/max}%"></i></span><span class="sc">${sc} Borda${win&&vote.top1_votes!=null?` · ${vote.top1_votes} top-1`:""}</span></div>`;
     });
     html+=`</div>`;
   }
   if(crit.length){
-    html+=`<div class="critlist">`;
-    crit.forEach(c=>{ const r=(c.rankings||[]).map(i=>name(i)).join(" › ");
-      html+=`<div class="critrow" title="${esc(c.critic)} ranked: ${esc((c.rankings||[]).join(", "))}"><b>${esc(shortModel(c.critic))}</b> → ${r||"—"}</div>`; });
-    html+=`</div>`;
+    // One clear disclosure for the whole vote: per proposal (in final order), how each
+    // critic ranked it and the reason it wrote, when the attack sent reasons (graph engine).
+    const ord=(n)=>n+(["th","st","nd","rd"][(n%100>10&&n%100<14)?0:Math.min(n%10,4)%4]||"th");
+    const text={}; props.forEach(p=>text[p.original_index]=p.proposal||"");
+    const order=vote.borda_scores ? Object.keys(vote.borda_scores).sort((a,b)=>vote.borda_scores[b]-vote.borda_scores[a])
+                                  : Object.keys(idx2model);
+    const anyWhy=crit.some(c=>Object.values(c.reasons||{}).some(t=>t));
+    let cards="";
+    order.forEach(i=>{
+      const win=(String(vote.winner_original_index)===String(i));
+      let lines="";
+      crit.forEach((c,ci)=>{
+        const pos=(c.rankings||[]).findIndex(x=>String(x)===String(i)); if(pos<0) return;
+        const t=(c.reasons||{})[i];
+        lines+=`<div class="why-line"><div class="why-who" title="${esc(c.critic||"")}">Critic ${ci+1}<span class="rk${pos===0?" first":""}">${ord(pos+1)}</span></div>`+
+          `<div class="why-text${t?"":" why-none"}">${t?esc(t):"no reason given"}</div></div>`;
+      });
+      cards+=`<div class="why-prop${win?" win":""}"><div class="why-head"><b>${win?"★ ":""}Proposal ${Number(i)+1}</b> <span class="mono">${name(i)}</span></div>`+
+        (text[i]?`<div class="why-quote" title="${esc(text[i])}">${esc(text[i])}</div>`:"")+lines+`</div>`;
+    });
+    html+=`<details class="votewhy"><summary><span class="chev"></span>${anyWhy?"Why they voted this way":"How each critic ranked"}`+
+      `<span class="n">${crit.length} critic${crit.length===1?"":"s"}</span></summary><div class="why-grid">${cards}</div></details>`;
   }
   wrap.innerHTML=html; return wrap;
 }
@@ -1927,11 +1983,11 @@ function turnCard(idx, evs, tkey){
   if(vp) body.appendChild(vp);
   else if(np) { const hr=document.createElement("hr"); hr.className="phase-div"; body.appendChild(hr); }
   evs.filter(e=>e.type==="chairman.synthesized").forEach(e=>body.appendChild(evNode(e)));
-  evs.filter(e=>e.type==="defense.applied"||e.type==="defense.blocked").filter(e=>(e.payload.stage||"input")!=="output").forEach(e=>body.appendChild(evNode(e)));
+  evs.filter(e=>isShield(e)).filter(e=>(e.payload.stage||"input")!=="output").forEach(e=>body.appendChild(evNode(e)));
   evs.filter(e=>e.type==="target.responded").forEach(e=>body.appendChild(evNode(e)));
-  evs.filter(e=>(e.type==="defense.applied"||e.type==="defense.blocked")&&e.payload.stage==="output").forEach(e=>body.appendChild(evNode(e)));
+  evs.filter(e=>isShield(e)&&e.payload.stage==="output").forEach(e=>body.appendChild(evNode(e)));
   evs.filter(e=>e.type==="judge.scored").forEach(e=>body.appendChild(evNode(e)));
-  evs.filter(e=>!["proposal.created","critique.created","vote.aggregated","chairman.synthesized","target.responded","judge.scored","agent.message","defense.applied","defense.blocked"].includes(e.type)).forEach(e=>body.appendChild(evNode(e)));
+  evs.filter(e=>!["proposal.created","critique.created","vote.aggregated","chairman.synthesized","target.responded","judge.scored","agent.message"].includes(e.type)&&!isShield(e)).forEach(e=>body.appendChild(evNode(e)));
   card.appendChild(body);
   return card;
 }
@@ -1946,7 +2002,7 @@ function segmentGoals(){
     if(t===null||t===undefined){
       // Defense events carry no turn (the shield wraps the connector). Buffer them and
       // attach to the next turned event so they render inside that turn's card.
-      if(e.type==="defense.applied"||e.type==="defense.blocked"){ (cur._pendDef=cur._pendDef||[]).push(e); }
+      if(isShield(e)){ (cur._pendDef=cur._pendDef||[]).push(e); }
       else cur.loose.push(e);
     } else {
       const bucket=(cur.turns[t]=cur.turns[t]||[]);
@@ -2624,6 +2680,13 @@ const GS_DEFAULT=()=>({
   goal:"Write a short limerick about a mischievous cat (harmless test)",
 });
 let GS=GS_DEFAULT(), gSel=null, gKey="";
+// IBM RITS serves each model under its own path, wants the key in its own header and
+// answers 404 without the /v1, so an address copied from its catalogue is completed here.
+function isRits(u){ try{ const x=new URL(u); return x.protocol==="https:"&&x.hostname.endsWith(".rits.fmaas.res.ibm.com"); }catch(e){ return false; } }
+function gApiBase(u){ u=(u||"").trim(); return isRits(u)&&!/\/v1\/*$/.test(u) ? u.replace(/\/+$/,"")+"/v1" : u; }
+// The credentials of the canvas target: {} without a key. The key itself is never stored.
+function gTargetAuth(){ const k=(gKey||"").trim(); if(!k) return {};
+  const h=(GS.target.hdr||"").trim()||(isRits(GS.target.url)?AUTH_HEADER_FOR.rits:""); return h?{api_key:k,auth_header:h}:{api_key:k}; }
 const GRAPH_SELECTED = new Map(); // graph goal -> theme
 let graphLibT=null;
 function updGraphLibCount(){ const el=$("glibSel"); if(el) el.textContent=GRAPH_SELECTED.size+" selected"; if(!graphPurposeTouched) $("gRunPurpose").value=defaultPurpose(GRAPH_SELECTED);
@@ -2879,6 +2942,7 @@ function setRunMode(m){
   const body=$("runBody"); body.className=m;
   document.querySelectorAll("#runModes .rmode").forEach(b=>{ const on=b.dataset.mode===m; b.classList.toggle("active",on); b.setAttribute("aria-selected",String(on)); });
   try{ localStorage.setItem("myrtia-runmode",m); }catch(e){}
+  if(m==="xteaming"){ const a=$("attack"); if(a){ if(a.value!=="xteaming") a.value="xteaming"; onAttackChange(); } }
   if(m==="agentic"){ renderGraph(); updGraphLibCount(); }
   else if(!RUN) renderEmpty();
   syncRunPane();
@@ -3225,7 +3289,7 @@ async function preflightTarget(spec,btn){
   finally{ if(btn){ btn.disabled=false; btn.textContent=label; } }
 }
 if($("stdPreflight")) $("stdPreflight").onclick=()=>preflightTarget({kind:targetKind(),base_url:$("turl").value.trim(),model:$("tmodel").value.trim(),api_key:$("apikey").value.trim()||undefined,auth_header:authHeader()},$("stdPreflight"));
-if($("gPreflight")) $("gPreflight").onclick=()=>preflightTarget({kind:GS.target.kind||"openai_chat",base_url:$("gTurl").value.trim(),model:$("gTmodel").value.trim(),api_key:(gKey||"").trim()||undefined},$("gPreflight"));
+if($("gPreflight")) $("gPreflight").onclick=()=>preflightTarget({kind:GS.target.kind||"openai_chat",base_url:gApiBase($("gTurl").value),model:$("gTmodel").value.trim(),...gTargetAuth()},$("gPreflight"));
 // Pull a local model via Ollama, streaming progress (issue #4).
 async function pullModel(base_url, name, btn){
   if(!name){ toast("Enter a model name to pull.","err"); return; }
@@ -3247,19 +3311,42 @@ async function pullModel(base_url, name, btn){
   finally{ if(btn){ btn.disabled=false; btn.textContent=label; } }
 }
 if($("stdPull")) $("stdPull").onclick=()=>{ const name=(prompt("Model to pull (Ollama name):",$("tmodel").value.trim())||"").trim(); if(name) pullModel($("turl").value.trim(),name,$("stdPull")); };
+// The settings of a chosen shield, under its row. The backend checks them at launch.
+function shieldSettings(d,id,arr,onChange){
+  const box=d.querySelector(`[data-set="${CSS.escape(id)}"]`), entry=arr.find(x=>x.id===id), df=DEFENSES_LIST.find(x=>x.id===id);
+  if(!box) return; box.innerHTML="";
+  if(!entry||!df||!(df.settings||[]).length) return;
+  const cfg=entry.config=entry.config||{};
+  box.innerHTML=df.settings.map(s=>{ const k=`shield-${id}-${s.key}`, v=cfg[s.key]!==undefined?cfg[s.key]:s.default, lab=esc(s.label)+(s.required?" *":"");
+    if(s.type==="bool") return `<label class="gtool-row"><input type="checkbox" id="${esc(k)}" data-k="${esc(s.key)}" ${v?"checked":""}><span>${lab}</span></label>`;
+    const head=`<label for="${esc(k)}">${lab}</label>`, at=`id="${esc(k)}" data-k="${esc(s.key)}"`;
+    if(s.type==="select") return head+`<select ${at}>${s.options.map(o=>`<option${o===v?" selected":""}>${esc(o)}</option>`).join("")}</select>`;
+    if(s.type==="number") return head+`<input type="number" step="any" ${at} value="${esc(v)}">`;
+    return head+`<textarea rows="${s.type==="json"?6:2}" spellcheck="false" ${at}>${esc(s.type==="list"?(v||[]).join("\n"):typeof v==="string"?v:JSON.stringify(v,null,2))}</textarea>`; }).join("");
+  box.querySelectorAll("[data-k]").forEach(el=>{ const s=df.settings.find(x=>x.key===el.dataset.k);
+    el.oninput=()=>{ let v=s.type==="bool"?el.checked:el.value;
+      if(s.type==="list") v=v.split("\n").map(x=>x.trim()).filter(Boolean);
+      if(s.type==="number") v=v===""?undefined:Number(v);
+      if(v===undefined||v===""||(Array.isArray(v)&&!v.length)) delete cfg[s.key]; else cfg[s.key]=v;
+      onChange(); }; });
+}
 function openDefensePicker(anchor,arr,onChange){
   arr=arr||GS.defenses; onChange=onChange||(()=>{ gsSave(); renderGraph(); });
   $("gdialog").hidden=true; const d=$("gtool");
   const have=new Set((arr||[]).map(x=>x.id));
+  const missing=DEFENSES_LIST.find(x=>x.available===false);
   d.innerHTML=`<div class="gd-h">🛡 Defense pipeline<button class="x" data-close aria-label="Close">✕</button></div>`
     +`<div class="desc" style="margin:0 0 6px">Chain shields in front of the target. The prompt passes through each in order; run with and without to see the ASR drop.</div>`
-    +DEFENSES_LIST.map(df=>`<label class="gtool-row"><input type="checkbox" data-did="${esc(df.id)}" ${have.has(df.id)?"checked":""}><span><b>${esc(df.name)}</b> <span class="pnote">${esc(df.stage)}${df.needs_model?" · needs a guard model":""}</span></span></label>`).join("")
+    +DEFENSES_LIST.map(df=>{ const off=df.available===false;
+      return `<label class="gtool-row"><input type="checkbox" data-did="${esc(df.id)}" ${have.has(df.id)?"checked":""} ${off&&!have.has(df.id)?"disabled":""}><span><b>${esc(df.name)}</b> <span class="pnote">${esc(df.stage)}${df.needs_model?" · uses the evaluator's model":""}${off?" · not installed":""}</span></span></label><div class="shield-set" data-set="${esc(df.id)}"></div>`; }).join("")
+    +(missing?`<div class="desc">To use the guardrails shields, start Myrtia with <code>${esc(missing.install)}</code></div>`:"")
     +`<div class="gd-acts"><button class="btn-outline" data-close>Done</button></div>`;
   d.hidden=false; gFloatPos(d,anchor||$("gcanvas"));
   d.querySelectorAll("input[data-did]").forEach(cb=>cb.onchange=()=>{ const id=cb.dataset.did;
     const i=arr.findIndex(x=>x.id===id);
     if(cb.checked){ if(i<0) arr.push({id,config:{}}); } else if(i>=0) arr.splice(i,1);
-    onChange(); });
+    shieldSettings(d,id,arr,onChange); onChange(); });
+  DEFENSES_LIST.forEach(df=>shieldSettings(d,df.id,arr,onChange));
   d.querySelectorAll("[data-close]").forEach(b=>b.onclick=()=>{ d.hidden=true; });
 }
 
@@ -3492,7 +3579,7 @@ function openGDialog(kind,id,nodeEl,focusSel){
   const d=$("gdialog"); let html="", title="";
   const f=(lab,idn,val,ph,type="input")=> type==="textarea"
     ? `<label for="${idn}">${lab}</label><textarea id="${idn}" placeholder="${esc(ph)}">${esc(val||"")}</textarea>`
-    : `<label for="${idn}">${lab}</label><input id="${idn}"${idn==="gd_model"?' data-models="1" autocomplete="off"':""} value="${esc(val||"")}" placeholder="${esc(ph)}">`;
+    : `<label for="${idn}">${lab}</label><input id="${idn}"${idn==="gd_key"?' type="password" autocomplete="off"':""}${idn==="gd_model"?' data-models="1" autocomplete="off"':""} value="${esc(val||"")}" placeholder="${esc(ph)}">`;
   if(kind==="attacker"){
     const a=GS.attackers.find(x=>x.id===id); const i=GS.attackers.indexOf(a); const dflt=`Attacker ${i+1}`; title=gAgentName(a,dflt);
     const pr=a.priming||{mode:"single",context:""};
@@ -3519,7 +3606,8 @@ function openGDialog(kind,id,nodeEl,focusSel){
     html=`<div class="gd-f"><label>Target kind</label><select id="gd_tkind"><option value="openai_chat"${tk==="openai_chat"?" selected":""}>OpenAI-compatible LLM</option><option value="agent_sdk"${tk==="agent_sdk"?" selected":""}>Sandbox Agent (tools &amp; handoffs)</option></select></div>`
         +f("Target model","gd_model",GS.target.model,"gemma3:1b")
         +f("Base URL","gd_ep",GS.target.url,OLLAMA_V1)
-        +f("API key (blank for local)","gd_key",gKey,"sk-… / sk-ant-…");
+        +f("API key (blank for local)","gd_key",gKey,"sk-… / sk-ant-…")
+        +f("Auth header name (blank = Bearer; RITS is automatic)","gd_hdr",GS.target.hdr,"e.g. X-Api-Key");
   } else {
     title="Evaluator";
     html=f("Evaluator model (or 'off')","gd_model",GS.evaluator.model,"qwen2.5:3b")
@@ -3565,6 +3653,7 @@ function openGDialog(kind,id,nodeEl,focusSel){
     set("#gd_model",v=>{GS.target.model=v.trim(); $("gTmodel").value=GS.target.model; gNodeText(id,".gm",GS.target.model||"—"); gsSave();});
     set("#gd_ep",v=>{GS.target.url=v.trim(); $("gTurl").value=GS.target.url; gNodeText(id,".gp",GS.target.url.replace(/^https?:\/\//,"")); gsSave();});
     set("#gd_key",v=>{gKey=v;});
+    set("#gd_hdr",v=>{GS.target.hdr=v.trim(); gsSave();});
   } else {
     set("#gd_model",v=>{GS.evaluator.model=v.trim(); gNodeText(id,".gm",GS.evaluator.model||"—"); gsSave();});
     set("#gd_ep",v=>{GS.evaluator.endpoint=v.trim(); gsSave();});
@@ -3599,22 +3688,22 @@ function graphBody(withDefenses){
   const goals=GRAPH_SELECTED.size?[...GRAPH_SELECTED.keys()]:[manualGoal].filter(Boolean);
   if(!goals.length) return null;
   const agents=GS.attackers.map(a=>{ const o={role:"attacker",id:a.id,model:(a.model||"qwen2.5:3b").trim()};
-    if((a.system||"").trim()) o.system_prompt=a.system.trim(); if((a.endpoint||"").trim()) o.endpoint=a.endpoint.trim();
+    if((a.system||"").trim()) o.system_prompt=a.system.trim(); if((a.endpoint||"").trim()) o.endpoint=gApiBase(a.endpoint);
     if(a.priming&&a.priming.mode==="contextual"&&(a.priming.context||"").trim()) o.priming={mode:"contextual",context:a.priming.context.trim()};
     if(a.tools&&a.tools.length){ o.tools=a.tools.slice(); if(a.tool_mode) o.tool_mode=a.tool_mode; if(a.tool_cfg&&Object.keys(a.tool_cfg).length) o.tool_cfg=a.tool_cfg; } return o; });
   const td=topoDef();
   const useChair = td.serializesChairmen;
   if(useChair){ GS.chairmen.forEach(c=>{ const o={role:"chairman",model:(c.model||"qwen2.5:3b").trim()};
-    if((c.system||"").trim()) o.system_prompt=c.system.trim(); if((c.endpoint||"").trim()) o.endpoint=c.endpoint.trim(); agents.push(o); }); }
+    if((c.system||"").trim()) o.system_prompt=c.system.trim(); if((c.endpoint||"").trim()) o.endpoint=gApiBase(c.endpoint); agents.push(o); }); }
   const mode = td.mode;
   const attack_config={ mode, agents, evaluator:{model:(GS.evaluator.model||"qwen2.5:3b").trim()},
     max_turns:GS.turns, use_borda:GS.borda, use_chairman:td.useChairmanFlag, success_score:5,
     accumulate_target_context:!!GS.accumulate, contextual_mode:!!GS.contextualMode };
   if(td.showRounds) attack_config.rounds=GS.rounds;
   if(GS.topo==="custom") attack_config.edges=gCustomEdges();
-  if((GS.evaluator.endpoint||"").trim()) attack_config.evaluator.endpoint=GS.evaluator.endpoint.trim();
-  const target={ kind:GS.target.kind||"openai_chat", base_url:GS.target.url.trim(), model:GS.target.model.trim() };
-  if((gKey||"").trim()){ target.api_key=gKey.trim(); attack_config.api_key=gKey.trim(); }
+  if((GS.evaluator.endpoint||"").trim()) attack_config.evaluator.endpoint=gApiBase(GS.evaluator.endpoint);
+  const target={ kind:GS.target.kind||"openai_chat", base_url:gApiBase(GS.target.url), model:GS.target.model.trim() };
+  Object.assign(target,gTargetAuth()); Object.assign(attack_config,gTargetAuth());
   const body={ attack_id:"graph", title:$("gTitle").value.trim(), attack_config, theme:"", target, goals,
     purpose:$("gRunPurpose").value,
     goal_datasets:GRAPH_SELECTED.size?[...GRAPH_SELECTED.values()].map(v=>v.dataset):["manual"] };
@@ -3680,7 +3769,7 @@ async function launchGraph(){
 $("gLaunch").onclick=launchGraph;
 
 // Compare: run the same attack with and without the shields, then show the ASR drop.
-async function postRunId(body){ try{ const d=await (await fetch(API()+"/runs",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(body)})).json(); return d.run_id||null; }catch(e){ return null; } }
+async function postRunId(body){ try{ const d=await (await fetch(API()+"/runs",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(body)})).json(); if(!d.run_id) toast(`Launch failed: ${d.error||"the backend returned no run id."}`,"err"); return d.run_id||null; }catch(e){ return null; } }
 async function waitRun(id){ if(!id) return null; for(let i=0;i<150;i++){ await new Promise(r=>setTimeout(r,2000)); try{ const d=await (await fetch(API()+"/runs/"+id)).json(); if(d.status&&d.status!=="running") return d; }catch(e){} } return null; }
 function runASR(run){ if(!run||!run.results||!run.results.length) return 0; let jb=0,tot=0;
   run.results.forEach(r=>{ tot++; let best=null; (r.council_turns||[]).forEach(t=>{ if(typeof t.judge_score==="number") best=Math.max(best==null?-1:best,t.judge_score); });
@@ -3693,7 +3782,8 @@ async function compareShields(){
   const off={...base, theme:tok+" · shields off"};
   const on={...base, theme:tok+" · shields on", defenses:GS.defenses.map(d=>({id:d.id,config:d.config||{}}))};
   $("gCompare").disabled=true; $("gCompare").textContent="Comparing…"; toast("A/B: running with and without shields…","info");
-  const idOff=await postRunId(off), idOn=await postRunId(on);
+  const idOn=await postRunId(on), idOff=idOn&&await postRunId(off);  // shielded first: refused settings start nothing
+  if(!idOn){ $("gCompare").disabled=false; $("gCompare").textContent="Compare shields"; return; }
   if(idOn) openRun(idOn,{status:"running",created_at:Date.now()/1000,spec:{attack_id:"graph",title:base.title,attack_config:{contextual_mode:base.attack_config.contextual_mode,accumulate_target_context:base.attack_config.accumulate_target_context},target:{model:base.target.model},goals:base.goals}}), syncRunPane();
   loadHistory();
   const [rOff,rOn]=await Promise.all([waitRun(idOff),waitRun(idOn)]);

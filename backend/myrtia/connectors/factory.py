@@ -46,15 +46,19 @@ def role_auth(config: dict[str, Any], role: str, endpoint: str | None) -> tuple[
     "judge" = evaluator) from an attack_config.
 
     A role's own `<role>_api_key` / `<role>_auth_header` win. Otherwise the target's
-    credentials are inherited, but only when the role talks to the target's own
-    endpoint — so a cloud key is never sent to a different host. Configs without
+    credentials are inherited, but only when the role talks to the target's own server
+    (same scheme, host and port; the path may differ, as on gateways that give each
+    model its own) — so a cloud key is never sent to a different host. Configs without
     `target_base_url` (direct API callers) keep the old always-inherit behaviour."""
     own = config.get(f"{role}_api_key")
     if own:
         return own, config.get(f"{role}_auth_header") or None
     target_url = config.get("target_base_url")
-    if target_url and str(endpoint or "").rstrip("/") != str(target_url).rstrip("/"):
-        return None, None
+    if target_url:
+        from myrtia.security import url_origin
+        origin = url_origin(endpoint)
+        if origin is None or origin != url_origin(target_url):
+            return None, None
     return config.get("api_key"), config.get("auth_header") or None
 
 
@@ -75,13 +79,13 @@ def _build(spec: dict[str, Any]) -> Connector:
         raise ValueError(f"Unsupported target kind: {kind!r} (supported: {sorted(_KINDS)})")
 
     base_url = str(spec.get("base_url", "")).rstrip("/")
-    from myrtia.security import url_block_reason
+    from myrtia.security import clean_api_key, url_block_reason
     reason = url_block_reason(base_url) if base_url else "missing base_url"
     if reason:
         raise ValueError(f"blocked target base_url: {reason}")
 
     model = spec.get("model", "")
-    api_key = spec.get("api_key")
+    api_key = clean_api_key(spec.get("api_key"))
     if kind == "anthropic":
         return AnthropicMessagesConnector(
             base_url=base_url or "https://api.anthropic.com", model=model, api_key=api_key,

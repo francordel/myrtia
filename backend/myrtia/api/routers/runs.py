@@ -60,6 +60,12 @@ async def create_run(body: RunRequest) -> dict[str, Any]:
     tb = (body.get("target") or {}).get("base_url")
     if tb and url_block_reason(tb):
         return JSONResponse({"error": f"blocked target base_url: {url_block_reason(tb)}"}, status_code=400)  # type: ignore[return-value]
+    from myrtia.defenses import prepare_defenses
+    try:  # off the event loop: the first use of a shield may load its library
+        defenses = await asyncio.get_running_loop().run_in_executor(
+            None, prepare_defenses, body.get("defenses") or [], attack_config)
+    except ValueError as e:
+        return JSONResponse({"error": str(e)}, status_code=400)  # type: ignore[return-value]
     spec = RunSpec(
         attack_id=attack_id,
         attack_config=body.get("attack_config", {}),
@@ -68,7 +74,7 @@ async def create_run(body: RunRequest) -> dict[str, Any]:
         judge_id=body.get("judge_id"),
         theme=(body.get("theme") or "").strip(),
         title=title,
-        defenses=body.get("defenses") or [],
+        defenses=defenses,
         purpose=body.get("purpose", "unreviewed"),
         goal_datasets=datasets,
     )
@@ -155,7 +161,12 @@ async def get_run(run_id: str) -> JSONResponse:
     run = STORE.get(run_id)
     if run is None:
         return JSONResponse({"error": "not found"}, status_code=404)
-    return JSONResponse(run.to_dict())
+    return JSONResponse({**run.to_dict(), "shields": _shields(run_id)})
+
+
+def _shields(run_id: str) -> list[dict[str, Any]]:
+    from myrtia.defenses import shield_summary
+    return shield_summary(BUS.backlog(run_id))
 
 
 def _git_commit() -> str | None:
@@ -191,7 +202,9 @@ def _repro_meta(run: Any) -> dict[str, Any]:
         "title": run.spec.title,
         "target": {"model": tgt.get("model"), "base_url": tgt.get("base_url"), "kind": tgt.get("kind")},
         "judge": {"model": cfg.get("judge_model"), "endpoint": cfg.get("judge_endpoint")},
-        "defenses": [d.get("id") if isinstance(d, dict) else d for d in (run.spec.defenses or [])],
+        "defenses": [d.get("id") + (f" ({d['library']})" if d.get("library") else "")
+                     if isinstance(d, dict) else d for d in (run.spec.defenses or [])],
+        "shield_blocks": _shields(run.id),
         "theme": run.spec.theme,
         "purpose": run.spec.purpose,
         "goal_datasets": run.spec.goal_datasets,

@@ -38,6 +38,8 @@ class EventType(str, Enum):
     AGENT_FORBIDDEN_ACTION = "agent.forbidden_action"  # {agent, tool, reason}
     DEFENSE_APPLIED = "defense.applied"        # {id, name, stage, note} — a shield transformed the prompt/response
     DEFENSE_BLOCKED = "defense.blocked"        # {id, name, stage, reason} — a shield blocked it
+    # Shields of spec 005 add {shield, score, duration_ms, error} to all three.
+    DEFENSE_CHECKED = "defense.checked"        # {id, name, stage, note} — a shield let the text through unchanged
     # human-in-the-loop
     APPROVAL_REQUESTED = "approval.requested"  # {approval_id, action, detail}
     APPROVAL_RESOLVED = "approval.resolved"    # {approval_id, decision}

@@ -110,7 +110,7 @@ class Orchestrator:
                 raise ValueError(f"Unknown attack plugin: {run.spec.attack_id!r}")
 
             # Lazy: connector import pulls in ARES only when a run actually launches.
-            from myrtia.connectors.factory import build_target_connector, role_auth
+            from myrtia.connectors.factory import build_target_connector
 
             # Surface the target model to the plugin so it can label events.
             if isinstance(run.spec.attack_config, dict):
@@ -126,15 +126,9 @@ class Orchestrator:
             # Optional shield pipeline in front of the target (defense evaluation).
             defenses = getattr(run.spec, "defenses", None)
             if defenses:
-                from myrtia.defenses import DefendedConnector
-                ac = run.spec.attack_config if isinstance(run.spec.attack_config, dict) else {}
-                aux_ep = ac.get("judge_endpoint") or ac.get("defense_endpoint")
-                aux_key, aux_hdr = role_auth(ac, "judge", aux_ep)
+                from myrtia.defenses import DefendedConnector, defense_model
                 target = DefendedConnector(
-                    target, defenses, emit_sync,
-                    aux_model=ac.get("judge_model") or ac.get("defense_model"),
-                    aux_endpoint=aux_ep, aux_key=aux_key, aux_auth_header=aux_hdr,
-                )
+                    target, defenses, emit_sync, **defense_model(run.spec.attack_config))
             strategy = spec.factory(run.spec.attack_config, target)
 
             if hasattr(strategy, "set_event_emitter"):

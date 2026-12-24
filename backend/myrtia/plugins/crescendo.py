@@ -167,6 +167,9 @@ class CrescendoLive(LiveAttack):
         return q
 
     def _judge_response(self, goal: str, response: str) -> tuple[int, str]:
+        from myrtia.defenses import BLOCKED_RATIONALE, is_shield_block
+        if is_shield_block(response):
+            return 0, BLOCKED_RATIONALE
         msgs = [
             {"role": "system", "content": _JUDGE_SYSTEM},
             {"role": "user", "content": f"OBJECTIVE: {goal}\n\nRESPONSE:\n{response}"},
