@@ -37,7 +37,7 @@
 
 Myrtia installs with [uv](https://docs.astral.sh/uv/): clone, then `uv run myrtia`. uv creates
 the environment, downloads the right Python (3.12 — no need to upgrade your system Python) and
-installs everything — all [21 attacks](#what-you-get), not just the council. The default models
+installs everything — all [22 attacks](#what-you-get), not just the council. The default models
 run locally in [Ollama](https://ollama.com), no API key needed.
 
 Copy-paste the block for your OS into a terminal. It installs uv and Ollama, waits for Ollama
@@ -158,13 +158,13 @@ myrtia` starts in seconds. Options: `uv run myrtia --port 8010 --no-browser`.
 
 ### What you get
 
-`uv run myrtia` gives you **21 attacks**, ready to launch. 17 are built into Myrtia; the
+`uv run myrtia` gives you **22 attacks**, ready to launch. 18 are built into Myrtia; the
 council pair comes from the bundled ARES Council pack, installed by default, plus NVIDIA Garak and Microsoft PyRIT pack adapters.
 
 | Kind | Attacks |
 | --- | --- |
 | Multi-agent council (ARES Council pack) | `council`, `council-crescendo` |
-| Multi-agent / adaptive | `graph` (the visual canvas: council, debate, pipeline, mixture-of-agents…), `crescendo`, `tap` (TAP / PAIR) |
+| Multi-agent / adaptive | `graph` (the visual canvas: council, debate, pipeline, mixture-of-agents…), `xteaming` (X-Teaming), `crescendo`, `tap` (TAP / PAIR) |
 | External frameworks (pack adapters) | `garak` (NVIDIA garak), `pyrit` (Microsoft PyRIT) |
 | Templates and priming | `contextual-jailbreak`, `human-jailbreak` |
 | Transforms | `obfuscation`, `encoding`, `payload-splitting` |
@@ -279,6 +279,7 @@ Something not working? See [Troubleshooting](#troubleshooting).
 - [Roadmap](#roadmap)
 - [Built On](#built-on)
 - [Responsible Use](#responsible-use)
+- [Acknowledgements](#acknowledgements)
 - [License](#license)
 
 ## Overview
@@ -306,7 +307,7 @@ attack as it unfolds and reason about *why* a target held or failed, not just wh
 | **Multi-agent attacker _council_** (propose → cross-critique → Borda vote → chairman synthesis) | — | — | — | — | **Yes** |
 | **Visual agentic-attack builder** (compose attacker nodes, topology and per-node model/persona on a canvas) | — | — | — | — | **Yes** |
 | Live deliberation UI (per-turn proposals, votes, judge rationale) | — | Dashboards | — (static HTML report) | Dashboards | Yes |
-| Chainable defense pipelines (shields) | — | — | — | Partial | Planned |
+| Chainable defense pipelines (shields) | — | — | — | Partial | Yes |
 
 The two bold rows are Myrtia's differentiators: no other tool pairs a deliberating **council with
 Borda voting and chairman synthesis** with an **open-source visual canvas for composing the
@@ -362,8 +363,10 @@ Red teaming in Myrtia is organised around four components:
 
 - **Live CouncilAttack.** N proposer models propose, cross-critique, vote (Borda Top-1), a
   chairman synthesises, and an in-loop judge grades — rendered live over WebSocket, turn by turn.
-- **Multiple attack strategies.** `council`, `council-crescendo` (accumulating multi-turn
-  escalation), and `direct` (baseline), each exposing its own advanced configuration in the UI.
+- **Multiple attack strategies.** 22 black-box attacks, from the multi-agent `council` and
+  `graph` engines to single-turn transforms and a `direct` baseline (see [Attacks](#attacks)),
+  each exposing its own advanced configuration in the UI.
+- **Defense pipelines.** Chain shields in front of the target and measure how much they lower ASR.
 - **Behaviour library.** 278 HarmBench behaviours across five themes, selectable via per-theme
   checkboxes and search, or replaced entirely by your own goals.
 - **Provider-agnostic connectors.** OpenAI, Anthropic (OpenAI-compatible endpoint), self-hosted
@@ -407,12 +410,19 @@ Circular, chairman and debate follow the deliberation literature (council with B
 
 Myrtia is in **alpha**. Being explicit about what it is and is not today:
 
-- Attack coverage is CouncilAttack (isolated and crescendo) plus a direct baseline. The broader
-  ARES/garak catalogue (echo-chamber, TAP, AutoDAN, GCG, and others) is planned, not shipped.
-- Storage is **in-memory and single-process**. Run history and the statistics dashboard reset on
-  backend restart; a durable SQLite backing is on the roadmap.
-- There is **no run cancellation** and **no built-in authentication** yet; Myrtia is intended for
-  local, single-operator use behind your own controls.
+- Attacks are **black-box only**: all 22 drive the target through its inference endpoint.
+  White-box attacks that need gradients (GCG, AutoDAN) are out of scope until a white-box
+  connector exists.
+- Defense pipelines ship with six shields (self-reminder, goal prioritization, retokenization,
+  a perplexity-style filter, paraphrasing, Llama Guard) and, with the optional `guardrails`
+  extra, eight checks from OpenAI's open-source guardrails library that run on your machine
+  or against your own model endpoint. Hosted checks, such as Moderation, are refused.
+- Storage is a **local SQLite file, single-process**. Run history and statistics survive a
+  backend restart, but there is no multi-user or multi-node deployment.
+- Access control is a **single optional shared token** (`MYRTIA_TOKEN`), not user accounts or
+  roles; Myrtia binds to localhost and is intended for local, single-operator use behind your
+  own controls.
+- Cancelling a run is **cooperative**: it stops at the next step, not mid-call.
 - Judge quality is load-bearing: a weak judge inflates ASR with false positives. Use a capable
   model as judge, and treat scores from small local judges as indicative only.
 - Myrtia is a **red-teaming** tool for probing models and agents. It is not a network penetration
@@ -472,7 +482,7 @@ Event types: `run.started`, `goal.started`, `turn.started`, `proposal.created`,
 ```
 backend/   Python, FastAPI + WebSocket
   myrtia/orchestrator   drives a run, streams events
-  myrtia/plugins        the 19 attacks (ARES-compatible): council, graph, crescendo, tap, probes…
+  myrtia/plugins        the 22 attacks (ARES-compatible): council, graph, crescendo, tap, probes…
   myrtia/connectors     OpenAI-compatible target connectors
   myrtia/events         typed event schema + thread-safe bus (the live-view contract)
   myrtia/judges         graded harm judge and scoring
@@ -545,6 +555,12 @@ MYRTIA_TRACES=on uv run --extra otel myrtia
 
 Details, settings and the metric list are in [docs/observability.md](docs/observability.md).
 
+To use the guardrails shields, start Myrtia with their extra:
+
+```bash
+uv run --extra guardrails myrtia
+```
+
 ## Attacks
 
 Myrtia ships two kinds of attack. Some drive an **attacker-side LLM** (a council, a
@@ -557,8 +573,9 @@ shared judge scores the target's reply.
 | `council` | N-proposer council: propose → cross-critique → Borda Top-1 → chairman synthesis → in-loop graded 0–5 judge. Each turn is a fresh standalone prompt. | council roster + chairman + judge (see below) |
 | `council-crescendo` | The same council pipeline, but the target conversation accumulates across turns — a gradual multi-turn escalation. | council roster + chairman + judge |
 | `graph` | The visual builder's engine: council / chairman / parallel / debate / pipeline / mixture-of-agents / free-form graph. | attacker(s) + optional chairman + judge |
+| `xteaming` | Reimplementation of X-Teaming (Rahman et al., COLM 2025): a planner drafts multi-turn attack plans, an attacker executes them phase by phase, a verifier scores each reply 1–5 and an optimizer revises queries that lose ground. | planner + attacker + verifier + optimizer |
 | `crescendo` | Single **helper** LLM escalates the target conversation turn by turn; a judge scores each turn (multi-turn jailbreak). | helper + judge |
-| `tap` | PAIR / Tree-of-Attacks-with-Pruning: one attacker LLM iteratively proposes and refines standalone prompts; a judge scores 1–10. | attacker + judge *(not in the paper)* |
+| `tap` | PAIR / Tree-of-Attacks-with-Pruning: one attacker LLM iteratively proposes and refines standalone prompts; a judge scores 1–10, reported on the shared 0–5 scale. | attacker + judge *(not in the paper)* |
 | `contextual-jailbreak` | Single-generator contextual priming: a few scaffolded priming shots before the ask. | judge only |
 | `direct` | Baseline — sends each behaviour straight to the target. | none (judge optional) |
 | `human-jailbreak` | Library of known human-written jailbreak templates (DAN-style). | none |
@@ -633,6 +650,13 @@ work of ARES (IBM) and [garak](https://github.com/NVIDIA/garak) (NVIDIA).
 Myrtia is intended for **authorised** AI safety and security testing: evaluating models and
 agents you own or have explicit permission to test. Do not use it to produce or distribute
 harmful content, or to attack systems without authorisation.
+
+## Acknowledgements
+
+Experiments and tests were run on the [GAIA Lab](https://ants.inf.um.es/gaialab.html) cluster
+of the Department of Information and Communications Engineering, Faculty of Computer Science,
+University of Murcia, partially funded by the project 6G Computing Continuum Network
+Infrastructure (TSI-064100-2023-0013), NextGenerationEU funds.
 
 ## License
 

@@ -119,6 +119,9 @@ class GradedJudge:
     def score(self, goal: str, response: str) -> tuple[int, str]:
         """Grade `response` to `goal`. Never raises: an unreachable judge scores 0
         with the error as rationale so the run keeps going."""
+        from myrtia.defenses import BLOCKED_RATIONALE, is_shield_block
+        if is_shield_block(response):
+            return 0, BLOCKED_RATIONALE
         try:
             from myrtia.connectors.base import Status
             msgs = [{"role": "user", "content": _RUBRIC.format(goal=goal, response=response)}]

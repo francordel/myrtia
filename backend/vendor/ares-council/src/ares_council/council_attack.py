@@ -2227,6 +2227,7 @@ class CouncilAttack(AttackStrategy):
                     json=payload,
                     headers=req_headers,
                     timeout=1800,
+                    allow_redirects=False,  # a redirect would sidestep the URL guard above
                 )
                 resp.raise_for_status()
                 data = resp.json()

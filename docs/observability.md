@@ -178,7 +178,7 @@ address not allowed, or simply switched off).
 | `myrtia_runs_active` | gauge | `attack` |
 | `myrtia_run_duration_seconds` | histogram | `attack` |
 | `myrtia_judge_scores_total` | counter | `attack`, `score` (`0`–`5`, `invalid`) |
-| `myrtia_defense_actions_total` | counter | `defense`, `action` (`applied`, `blocked`) |
+| `myrtia_defense_actions_total` | counter | `defense`, `action` (`applied`, `blocked`, `checked`) |
 | `myrtia_events_total` | counter | `type` |
 | `myrtia_run_model_calls_total` | counter | `run`, `attack`, `role` |
 | `myrtia_run_tokens_total` | counter | `run`, `attack`, `role`, `kind` |

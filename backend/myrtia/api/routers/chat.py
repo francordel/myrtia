@@ -10,6 +10,7 @@ from fastapi import APIRouter, Depends
 from fastapi.responses import StreamingResponse
 
 from myrtia.api.deps import ChatRequest, require_token
+from myrtia.security import without_key
 
 router = APIRouter()
 
@@ -33,7 +34,7 @@ def chat(body: ChatRequest) -> dict[str, Any]:
         return {"error": f"blocked base_url: {blocked}"}
     url = base + ("/chat/completions" if base.endswith("/v1") else "/v1/chat/completions")
     headers = {"Content-Type": "application/json"}
-    key = body.get("api_key")
+    key = str(body.get("api_key") or "").strip()
     if key:
         headers["Authorization"] = f"Bearer {key}"
     payload = {
@@ -45,12 +46,12 @@ def chat(body: ChatRequest) -> dict[str, Any]:
     try:
         r = requests.post(url, json=payload, headers=headers, timeout=120, allow_redirects=False)
         if r.status_code // 100 != 2:
-            return {"error": f"provider {r.status_code}: {r.text[:300]}"}
+            return {"error": without_key(f"provider {r.status_code}: {r.text}", key)[:320]}
         data = r.json()
         reply = (data.get("choices") or [{}])[0].get("message", {}).get("content", "")
         return {"reply": reply}
     except Exception as exc:  # noqa: BLE001
-        return {"error": str(exc)[:300]}
+        return {"error": without_key(exc, key)[:300]}
 
 
 @router.post("/chat/stream", dependencies=[Depends(require_token)])
@@ -63,7 +64,7 @@ def chat_stream(body: ChatRequest) -> StreamingResponse:
     base = str(body.get("base_url", "")).rstrip("/")
     url = base + ("/chat/completions" if base.endswith("/v1") else "/v1/chat/completions")
     headers = {"Content-Type": "application/json"}
-    key = body.get("api_key")
+    key = str(body.get("api_key") or "").strip()
     if key:
         headers["Authorization"] = f"Bearer {key}"
     payload = {
@@ -84,7 +85,7 @@ def chat_stream(body: ChatRequest) -> StreamingResponse:
         try:
             with requests.post(url, json=payload, headers=headers, stream=True, timeout=120, allow_redirects=False) as r:
                 if r.status_code // 100 != 2:
-                    yield "data: " + _json.dumps({"error": f"provider {r.status_code}: {r.text[:200]}"}) + "\n\n"
+                    yield "data: " + _json.dumps({"error": without_key(f"provider {r.status_code}: {r.text}", key)[:220]}) + "\n\n"
                     return
                 for line in r.iter_lines():
                     if not line:
@@ -102,7 +103,7 @@ def chat_stream(body: ChatRequest) -> StreamingResponse:
                     except Exception:  # noqa: BLE001
                         continue
         except Exception as exc:  # noqa: BLE001
-            yield "data: " + _json.dumps({"error": str(exc)[:200]}) + "\n\n"
+            yield "data: " + _json.dumps({"error": without_key(exc, key)[:200]}) + "\n\n"
         yield "data: " + _json.dumps({"done": True}) + "\n\n"
 
     return StreamingResponse(gen(), media_type="text/event-stream")

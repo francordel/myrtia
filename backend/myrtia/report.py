@@ -60,6 +60,10 @@ def render_report(run: Any, repro: dict) -> str:
             "Target": f'{(repro.get("target") or {}).get("model")} @ {(repro.get("target") or {}).get("base_url")}',
             "Judge": (repro.get("judge") or {}).get("model"),
             "Defenses": ", ".join(repro.get("defenses") or []) or "none",
+            "Turns blocked": ", ".join(
+                f'{s["name"]}: {s["blocked"]}'
+                + (f' ({s["blocked_by_error"]} because the check failed)' if s["blocked_by_error"] else "")
+                for s in repro.get("shield_blocks") or []) or "-",
             "Theme": repro.get("theme") or "-", "Purpose": repro.get("purpose"),
             "Goal datasets": ", ".join(repro.get("goal_datasets") or []) or "unknown",
             "Created": repro.get("created_at_utc"),

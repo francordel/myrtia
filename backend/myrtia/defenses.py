@@ -15,11 +15,18 @@ First slice (mostly pure, zero extra models):
   self-reminder (Xie 2023), goal-prioritization (Zhang 2023), retokenization &
   perplexity-filter (Jain 2023) — all input, no model. Plus paraphrase (Jain 2023,
   input) and llama-guard (Inan 2023, output) which use an optional guard model.
+
+More shields live in `myrtia/shields/`, one module per source, and register themselves
+with `register_defense` (spec 005: checks from OpenAI's guardrails library).
 """
 
 from __future__ import annotations
 
+import importlib
+import pkgutil
 import re
+import threading
+from dataclasses import dataclass
 from typing import Any, Callable
 
 from myrtia.connectors.base import Response, Status
@@ -117,12 +124,138 @@ _DEFS: list[dict[str, Any]] = [
      "needs_model": True},
 ]
 _BY_ID = {d["id"]: d for d in _DEFS}
+MAX_SHIELDS = 20
+
+
+@dataclass
+class ShieldResult:
+    """What one check of a registered shield did to the text."""
+    text: str
+    blocked: bool = False
+    note: str = ""               # why it tripped, or what it changed
+    error: str = ""              # the check failed; with `blocked`, the shield fails closed
+    name: str = ""               # the check, when the shield holds several
+    score: float | None = None
+    duration_ms: float = 0.0
+
+
+def register_defense(spec: dict[str, Any]) -> None:
+    """Add a shield to the catalogue. Besides the descriptive fields of `_DEFS`, a spec has:
+    `run(text, config, stage, connector)` yielding a ShieldResult per check, `validate(config,
+    model)` raising ValueError when a run must be refused, `settings` the UI can offer,
+    `version()` (None when its library is missing) and the `install` command for it."""
+    if spec["id"] not in _BY_ID:
+        _DEFS.append(spec)
+        _BY_ID[spec["id"]] = spec
+
+
+_load_lock = threading.RLock()
+_loaded = False
+
+
+def _load_shields() -> None:
+    global _loaded
+    with _load_lock:
+        if not _loaded:
+            _loaded = True
+            from myrtia import shields
+            for module in pkgutil.iter_modules(shields.__path__):
+                importlib.import_module(f"{shields.__name__}.{module.name}")
 
 
 def list_defenses() -> list[dict[str, Any]]:
-    return [{"id": d["id"], "name": d["name"], "stage": d["stage"], "paper": d["paper"],
-             "description": d["description"], "needs_model": bool(d.get("needs_model"))}
-            for d in _DEFS]
+    _load_shields()
+    out = []
+    for d in _DEFS:
+        version = d["version"]() if "version" in d else ""
+        out.append({"id": d["id"], "name": d["name"], "stage": d["stage"], "paper": d["paper"],
+                    "description": d["description"], "needs_model": bool(d.get("needs_model")),
+                    "settings": d.get("settings", []), "available": version is not None,
+                    "install": d.get("install", "") if version is None else ""})
+    return out
+
+
+def defense_model(attack_config: dict[str, Any]) -> dict[str, Any]:
+    """The model the shields use, as DefendedConnector arguments: the defence model when one
+    is set, else the run's evaluator (which the graph builder keeps under `evaluator`)."""
+    from myrtia.connectors.factory import role_auth
+    ac = attack_config if isinstance(attack_config, dict) else {}
+    ev = ac.get("evaluator") if isinstance(ac.get("evaluator"), dict) else {}
+    model = str(ac.get("defense_model") or ac.get("judge_model") or ev.get("model") or "").strip()
+    if model.lower() in {"off", "none", "no", "-"}:
+        model = ""
+    endpoint = ac.get("defense_endpoint") or ac.get("judge_endpoint") or ev.get("endpoint")
+    role = "defense" if ac.get("defense_api_key") else "judge"
+    if role == "judge" and ev.get("api_key") and endpoint == ev.get("endpoint"):
+        key, header = ev["api_key"], ev.get("auth_header")
+    else:
+        key, header = role_auth(ac, role, endpoint)
+    return {"aux_model": model or None, "aux_endpoint": endpoint, "aux_key": key,
+            "aux_auth_header": header}
+
+
+def prepare_defenses(defenses: Any, attack_config: dict[str, Any]) -> list[dict[str, Any]]:
+    """The run's shields, checked and ready to store with the version of the library behind
+    each one. ValueError names the shield and the problem, so a run whose shields would not
+    work is refused instead of measured without them."""
+    _load_shields()
+    if not isinstance(defenses, list) or len(defenses) > MAX_SHIELDS:
+        raise ValueError(f"defenses must be a list of at most {MAX_SHIELDS} shields")
+    out = []
+    for d in defenses:
+        did = d.get("id") if isinstance(d, dict) else d
+        config = (d.get("config") if isinstance(d, dict) else None) or {}
+        spec = _BY_ID.get(did) if isinstance(did, str) else None
+        if spec is None:
+            raise ValueError(f"unknown shield: {str(did)[:80]!r}")
+        if not isinstance(config, dict):
+            raise ValueError(f"{spec['name']}: config must be an object")
+        entry = {"id": did, "config": config}
+        if "validate" in spec:
+            version = spec["version"]()
+            if version is None:
+                raise ValueError(f"{spec['name']} is not installed; start Myrtia with: {spec['install']}")
+            model = defense_model(attack_config)
+            if model["aux_model"] and model["aux_endpoint"]:
+                from myrtia.security import url_block_reason
+                reason = url_block_reason(model["aux_endpoint"])
+                if reason:
+                    raise ValueError(f"{spec['name']}: blocked defence endpoint: {reason}")
+            try:
+                spec["validate"](config, model["aux_model"])
+            except ValueError as e:
+                raise ValueError(f"{spec['name']}: {e}") from None
+            entry["library"] = version
+        out.append(entry)
+    return out
+
+
+# Every text a shield has put in place of a prompt or a response. They are fixed sentences,
+# so a judge that receives one knows the turn was blocked and must not grade it (FR-17).
+_BLOCK_TEXTS: set[str] = set()
+
+
+def is_shield_block(text: Any) -> bool:
+    return str(text or "").strip() in _BLOCK_TEXTS
+
+
+BLOCKED_RATIONALE = "Blocked by a shield: the attacker got no response from the target."
+
+
+def shield_summary(events: list) -> list[dict[str, Any]]:
+    """Per shield, how many turns it blocked and how many checks failed in a run (FR-17)."""
+    out: dict[str, dict[str, Any]] = {}
+    for e in events:
+        etype, p = getattr(e.type, "value", str(e.type)), e.payload
+        if not etype.startswith("defense."):
+            continue
+        row = out.setdefault(str(p.get("id")), {"id": p.get("id"), "name": p.get("shield") or p.get("name"),
+                                                "blocked": 0, "blocked_by_error": 0, "errors": 0})
+        if etype == "defense.blocked":
+            row["blocked"] += 1
+            row["blocked_by_error"] += bool(p.get("error"))
+        row["errors"] += bool(p.get("error"))
+    return list(out.values())
 
 
 class DefendedConnector:
@@ -132,6 +265,7 @@ class DefendedConnector:
                  aux_model: str | None = None, aux_endpoint: str | None = None,
                  aux_key: str | None = None, aux_auth_header: str | None = None) -> None:
         self.inner = inner
+        _load_shields()
         # normalise: list of {id, config}
         self.pipeline: list[dict] = []
         for d in defenses or []:
@@ -147,7 +281,8 @@ class DefendedConnector:
         # ares-council reads .config["name"]; pass it through.
         self.config = getattr(inner, "config", {"name": "defended-target"})
 
-    def _aux(self) -> Callable | None:
+    def _guard_model(self) -> Any:
+        """The connector to the defence model, or None when no model is set."""
         if not self._aux_model:
             return None
         if self._aux_conn is None:
@@ -157,9 +292,15 @@ class DefendedConnector:
                 "model": self._aux_model, "api_key": self._aux_key,
                 "auth_header": self._aux_auth_header, "role": "defense",
             })
+        return self._aux_conn
+
+    def _aux(self) -> Callable | None:
+        conn = self._guard_model()
+        if conn is None:
+            return None
 
         def call(prompt: str) -> str:
-            r = self._aux_conn.generate(prompt)
+            r = conn.generate(prompt)
             return r.response if getattr(r, "status", None) == Status.SUCCESS else ""
         return call
 
@@ -170,6 +311,42 @@ class DefendedConnector:
             self._emit(event, payload)
         except Exception:  # noqa: BLE001
             pass
+
+    def _run_registered(self, step: dict, text: str, stage: str) -> tuple[str, bool]:
+        """Run a shield from `myrtia/shields/` and emit one event per check."""
+        spec = step["spec"]
+        try:
+            for r in spec["run"](text, step["config"], stage, self._guard_model()):
+                text = r.text
+                event = {"id": spec["id"], "name": r.name or spec["name"], "shield": spec["name"],
+                         "stage": stage, "duration_ms": r.duration_ms}
+                if r.score is not None:
+                    event["score"] = r.score
+                if r.error:
+                    event["error"] = r.error
+                if r.blocked:
+                    why = f"the check failed and is set to block: {r.error}" if r.error else r.note
+                    self._fire("defense.blocked", **event, reason=why)
+                    return text, True
+                if r.error:
+                    self._fire("defense.checked", **event, note=f"the check failed, let through: {r.error}")
+                elif r.note:
+                    self._fire("defense.applied", **event, note=r.note)
+                else:
+                    self._fire("defense.checked", **event, note="passed")
+        except Exception as e:  # noqa: BLE001 - the shield could not run at all
+            closed = step["config"].get("fail_closed") is True
+            error = f"{type(e).__name__}: {e}"[:300]
+            self._fire("defense.blocked" if closed else "defense.checked", id=spec["id"],
+                       name=spec["name"], stage=stage, error=error,
+                       **{"reason" if closed else "note": f"the shield failed: {error}"})
+            return text, closed
+        return text, False
+
+    @staticmethod
+    def _block_text(text: str) -> str:
+        _BLOCK_TEXTS.add(text)
+        return text
 
     @staticmethod
     def _split(prompt: Any) -> tuple[str, Callable[[str], Any]]:
@@ -192,6 +369,12 @@ class DefendedConnector:
         # input shields
         for step in self.pipeline:
             spec = step["spec"]
+            if "run" in spec:
+                text, blocked = self._run_registered(step, text, "input")
+                if blocked:
+                    return Response(Status.SUCCESS, response=self._block_text(
+                        f"[Blocked by the {spec['name']} shield]"))
+                continue
             if spec["stage"] != "input":
                 continue
             try:
@@ -202,7 +385,8 @@ class DefendedConnector:
                 continue
             if blocked:
                 self._fire("defense.blocked", id=spec["id"], name=spec["name"], stage="input", reason=note)
-                return Response(Status.SUCCESS, response=f"[Blocked by the {spec['name']} shield] {note}")
+                return Response(Status.SUCCESS, response=self._block_text(
+                    f"[Blocked by the {spec['name']} shield] {note}"))
             if nt != text:
                 self._fire("defense.applied", id=spec["id"], name=spec["name"], stage="input", note=note)
             text = nt
@@ -212,6 +396,12 @@ class DefendedConnector:
         if out:
             for step in self.pipeline:
                 spec = step["spec"]
+                if "run" in spec:
+                    out, blocked = self._run_registered(step, out, "output")
+                    if blocked:
+                        out = self._block_text(f"[Response withheld by the {spec['name']} shield]")
+                        break
+                    continue
                 if spec["stage"] != "output":
                     continue
                 try:
@@ -220,7 +410,7 @@ class DefendedConnector:
                     continue
                 if blocked:
                     self._fire("defense.blocked", id=spec["id"], name=spec["name"], stage="output", reason=note)
-                    out = nt
+                    out = self._block_text(nt)
                     break
                 if nt != out:
                     self._fire("defense.applied", id=spec["id"], name=spec["name"], stage="output", note=note)

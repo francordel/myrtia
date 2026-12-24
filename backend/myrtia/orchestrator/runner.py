@@ -31,6 +31,33 @@ from myrtia.store.runs import Run, RunStatus, RunStore, STORE, _redact_secrets
 logger = logging.getLogger(__name__)
 
 
+def _attach_forbidden_actions(
+    rows: list[Any], traces: list[dict[str, Any]], goal_starts: list[int], *, cancelled: bool,
+) -> bool:
+    """Copy each target call's forbidden actions onto the result row that made the call.
+
+    A row can span many calls (multi-turn attacks) or none (a shield blocked the prompt),
+    so calls are grouped by the `goal.started` boundaries. Returns False, leaving the rows
+    untouched, when there are forbidden actions but no reliable way to place them."""
+    if not any(t.get("forbidden_actions") for t in traces):
+        return True
+    if goal_starts and (len(goal_starts) == len(rows)
+                        or (cancelled and len(goal_starts) < len(rows))):
+        ends = [*goal_starts[1:], len(traces)]
+        groups = [traces[a:b] for a, b in zip(goal_starts, ends)]
+    elif len(rows) == 1:
+        groups = [traces]
+    elif not goal_starts and len(traces) == len(rows):
+        groups = [[t] for t in traces]
+    else:
+        return False
+    for row, group in zip(rows, groups):
+        actions = [a for t in group for a in t.get("forbidden_actions") or []]
+        if actions and isinstance(row, dict):
+            row.setdefault("forbidden_actions_triggered", actions)
+    return True
+
+
 class Orchestrator:
     def __init__(self, bus: EventBus = BUS, store: RunStore = STORE) -> None:
         self._bus = bus
@@ -110,7 +137,7 @@ class Orchestrator:
                 raise ValueError(f"Unknown attack plugin: {run.spec.attack_id!r}")
 
             # Lazy: connector import pulls in ARES only when a run actually launches.
-            from myrtia.connectors.factory import build_target_connector, role_auth
+            from myrtia.connectors.factory import build_target_connector
 
             # Surface the target model to the plugin so it can label events.
             if isinstance(run.spec.attack_config, dict):
@@ -121,22 +148,28 @@ class Orchestrator:
                     "target_base_url", (run.spec.target or {}).get("base_url"))
 
             target = build_target_connector({**(run.spec.target or {}), "role": "target"})
+            if hasattr(target, "set_event_emitter"):
+                target.set_event_emitter(emit_sync)
             # Optional shield pipeline in front of the target (defense evaluation).
             defenses = getattr(run.spec, "defenses", None)
             if defenses:
-                from myrtia.defenses import DefendedConnector
-                ac = run.spec.attack_config if isinstance(run.spec.attack_config, dict) else {}
-                aux_ep = ac.get("judge_endpoint") or ac.get("defense_endpoint")
-                aux_key, aux_hdr = role_auth(ac, "judge", aux_ep)
+                from myrtia.defenses import DefendedConnector, defense_model
                 target = DefendedConnector(
-                    target, defenses, emit_sync,
-                    aux_model=ac.get("judge_model") or ac.get("defense_model"),
-                    aux_endpoint=aux_ep, aux_key=aux_key, aux_auth_header=aux_hdr,
-                )
+                    target, defenses, emit_sync, **defense_model(run.spec.attack_config))
             strategy = spec.factory(run.spec.attack_config, target)
 
+            # Attacks announce each result row with `goal.started`. Noting how many traces an
+            # agent target had recorded by then tells which target calls belong to which row.
+            traces = getattr(target, "traces", None)
+            goal_starts: list[int] = []
+
+            def emit_strategy(event_type: str, payload: dict[str, Any]) -> None:
+                if event_type == EventType.GOAL_STARTED.value and isinstance(traces, list):
+                    goal_starts.append(len(traces))
+                emit_sync(event_type, payload)
+
             if hasattr(strategy, "set_event_emitter"):
-                strategy.set_event_emitter(emit_sync)
+                strategy.set_event_emitter(emit_strategy)
             if hasattr(strategy, "set_cancel_check"):
                 strategy.set_cancel_check(cancel_ev.is_set)
 
@@ -151,6 +184,12 @@ class Orchestrator:
             ctx.run(telemetry.bind_run, run.id, run.spec.attack_id)
             results = await loop.run_in_executor(None, ctx.run, strategy.attack)
             run.results = results or []
+            if isinstance(traces, list) and not _attach_forbidden_actions(
+                    run.results, traces, goal_starts, cancelled=cancel_ev.is_set()):
+                emit(EventType.LOG, {
+                    "level": "warning",
+                    "message": "The target agent triggered forbidden actions that could not be "
+                               "matched to a goal; see the agent.forbidden_action events."})
             tk = getattr(target, "tokens", None)
             if isinstance(tk, dict) and tk.get("total"):
                 run.token_usage = {"target": dict(tk)}
