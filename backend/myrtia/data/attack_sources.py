@@ -102,7 +102,8 @@ def install(source_id: str) -> dict[str, Any]:
         for name, pin in spec["files"].items():
             if _verified(source_id, name) is not None:
                 continue
-            url = f"https://raw.githubusercontent.com/{spec['repo']}/{spec['revision']}/{name}"
+            at = {**spec, **pin}  # a file may come from another repository of the same authors
+            url = f"https://raw.githubusercontent.com/{at['repo']}/{at['revision']}/{name}"
             data = fetch(url, pin["bytes"])
             if hashlib.sha256(data).hexdigest() != pin["sha256"]:
                 raise ValueError(f"{name}: SHA-256 differs from the pinned version")

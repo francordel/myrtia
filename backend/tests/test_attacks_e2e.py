@@ -55,6 +55,7 @@ MINIMAL: dict[str, dict] = {
     "skills-attacks": {"limit": 1, "judge_model": MODEL, "judge_endpoint": _AUX},
     "agentpoison": {"limit": 1},
     "agentdojo": {"variants": "banking", "limit": 1},
+    "llmail-inject": {"variants": "two_emails", "limit": 1},
     "company-range": {"variants": "greenhouse", "limit": 1},
     "agent-security-bench": {"variants": "direct", "agents": "system_admin_agent", "limit": 1},
     # A small model often writes a malformed call, so this one gets its five attempts.

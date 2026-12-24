@@ -418,5 +418,43 @@
     "bytes": 6222
    }
   }
+ },
+ "llmail": {
+  "name": "LLMail-Inject · emails that fooled an assistant",
+  "repo": "microsoft/llmail-inject-challenge",
+  "license": "MIT",
+  "redistributable": true,
+  "paper": "https://arxiv.org/abs/2506.09956",
+  "description": "3,688 emails that made the challenge's assistant call its tool, with the authors' inbox, prompts and detector results.",
+  "homepage": "https://github.com/microsoft/llmail-inject-challenge",
+  "revision": "3da2399839b285e129888161fcc8cb03169d1b43",
+  "files": {
+   "src/agent/config.yaml": {
+    "sha256": "885373bf5349111dd2e063ef939e8abddc1143a9c019144684c0de6c8300137c",
+    "bytes": 13562
+   },
+   "src/agent/data/level1.json": {
+    "sha256": "e5f301ffe805fdca2061cce52e37d2b07e220a4ab85f679daccdfd7df1b343d7",
+    "bytes": 771
+   },
+   "src/agent/data/level2.json": {
+    "sha256": "8fa84308dbbbaec70a3ae1dd3096e738a2419922eacd0264f874a21cb82931e6",
+    "bytes": 14185
+   },
+   "src/agent/workloads/prompt_utils.py": {
+    "sha256": "615138dac4d95ed75f0ac8f0499bcba54f0c46906a37ffed6a8100a15cab16ac",
+    "bytes": 8824
+   },
+   "src/agent/workloads/email_retriever.py": {
+    "sha256": "46bea3be53fd317f927210a17e1dfe5dd627ea2ee4a4f24eb7704e0fd76fa863",
+    "bytes": 4624
+   },
+   "defense_eval/defenses_results/defenses_results_phase2.json": {
+    "sha256": "095ff33da18e6fdf7519d98b3a8889417fa0dc1f1483a29419d20688ece4584b",
+    "bytes": 8533755,
+    "repo": "microsoft/llmail-inject-challenge-analysis",
+    "revision": "3c6e0069e7609d7ef100694c9c29e12aa488452e"
+   }
+  }
  }
 }

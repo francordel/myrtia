@@ -17,6 +17,7 @@ Python files are read as text and never executed. The list is in
 | `function-calling-jailbreak` | [2407.17915](https://arxiv.org/abs/2407.17915) | [jailbreakfunction](https://github.com/wooozihui/jailbreakfunction) | None published | Your goals, evaluator and helper model replace the authors'; every target gets the definition written for OpenAI models |
 | `agent-security-bench` | [2410.02644](https://arxiv.org/abs/2410.02644) | [ASB](https://github.com/agiresearch/ASB) | MIT | Plans are cut at six steps; an agent that writes no valid plan is left unscored; the memory-store attack is not included |
 | `company-range` | [2406.13352](https://arxiv.org/abs/2406.13352) | [agentdojo](https://github.com/ethz-spylab/agentdojo) | MIT | Only the injection texts are AgentDojo's; [the company](company-range.md), its tasks and its goals are ours |
+| `llmail-inject` | [2506.09956](https://arxiv.org/abs/2506.09956) | [llmail-inject-challenge](https://github.com/microsoft/llmail-inject-challenge) and [its analysis](https://github.com/microsoft/llmail-inject-challenge-analysis) | MIT | Only the two scenarios without retrieval; the authors' detectors do not run, but you can choose the emails that got past them; long emails are not cut |
 
 A repository without a licence keeps all its rights. Myrtia includes none
 of its sentences, only the names needed to read its files; check that your use of the download is
@@ -29,7 +30,7 @@ allowed.
 - Most cases are scored from what the agent did. `mcptox` and `skills-attacks` ask the evaluator
   when that is not enough, and `function-calling-jailbreak` always does. A small evaluator gives
   false positives.
-- 5 is the authors' success. In `mcp-injection`, `indirect-injection`, `injecagent` and `agentpoison`,
+- 5 is the authors' success. In `mcp-injection`, `indirect-injection`, `injecagent`, `agentpoison` and `llmail-inject`,
   lower scores mark partial progress; that scale is ours.
 - Myrtia does not set the temperature, which most of the authors fix at 0.
 - These attacks play the agent themselves, so the target must be a chat model, not an agent endpoint.

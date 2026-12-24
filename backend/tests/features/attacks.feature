@@ -36,6 +36,7 @@ Feature: Attacks run end to end against a live target
       | agent-security-bench |
       | agentdojo         |
       | company-range     |
+      | llmail-inject     |
       | function-calling-jailbreak |
 
   Scenario Outline: <attack> also produces an evaluator score

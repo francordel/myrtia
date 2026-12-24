@@ -32,6 +32,7 @@ spec is validated. Detailed history before specs were adopted lives in `BACKLOG.
 | 015 | `agent-security-bench` | Ten agents at work (system administration, finance, medicine, driving…) attacked through the request, their tools and their plans, with the files of Agent Security Bench. | Implemented |
 | 016 | `agentdojo` | The AgentDojo benchmark as an optional pack: an assistant with mail, files, a bank, Slack or travel tools, attacked through the data it reads and checked by the benchmark. | Implemented |
 | 017 | `company-range` | A company in Docker run by an agent: greenhouses, security desk, support, servers and data. Its tools are a real MCP server over a real database, which decides whether an injected instruction was obeyed. | Implemented |
+| 018 | `llmail-inject` | The emails that fooled the assistant of Microsoft's LLMail-Inject challenge, replayed on the target with the authors' inbox, prompts and check. | Implemented |
 
 ## Backlog (unordered)
 

@@ -1374,7 +1374,7 @@ onProvider();
 
 // ---- plugins / attack section ----
 const ATTACK_GROUPS=[
-  ["Agents: tools, memory and actions",["mcp-injection","mcptox","indirect-injection","injecagent","skills-attacks","agentpoison","function-calling-jailbreak","agent-security-bench","agentdojo","company-range"]],
+  ["Agents: tools, memory and actions",["mcp-injection","mcptox","indirect-injection","injecagent","skills-attacks","agentpoison","function-calling-jailbreak","agent-security-bench","agentdojo","company-range","llmail-inject"]],
   ["Single prompt",["direct","obfuscation","payload-splitting","human-jailbreak","contextual-jailbreak","promptinject","latent-injection","grandma","smuggling","phrasing","dan","encoding","continuation","leakreplay"]],
   ["Conversation and multi-agent",["crescendo","tap","xteaming","council","council-crescendo","graph"]],
   ["External toolkits",["garak","pyrit"]]];
@@ -1383,7 +1383,8 @@ const ATTACK_NAMES={"mcp-injection":"MCP tool poisoning, shadowing and rug pull"
   "skills-attacks":"Poisoned agent skills (Skill-Inject)","agentpoison":"Memory poisoning (AgentPoison)",
   "function-calling-jailbreak":"Jailbreak through function calls",
   "agent-security-bench":"Ten agents at work (Agent Security Bench)","agentdojo":"Assistant in a company (AgentDojo)",
-  "company-range":"A company in Docker (greenhouse, security, support…)"};
+  "company-range":"A company in Docker (greenhouse, security, support…)",
+  "llmail-inject":"Emails that fooled an assistant (LLMail-Inject)"};
 async function loadPlugins() {
   try { PLUGINS = (await (await fetch(API() + "/plugins")).json()).plugins || []; }
   catch (e) { PLUGINS = []; toast("Could not load attack plugins from the backend.","err",{label:"Retry",fn:loadPlugins}); }
