@@ -35,6 +35,11 @@ otel = [
     "opentelemetry-sdk>=1.27",
     "opentelemetry-exporter-otlp-proto-http>=1.27",
 ]
+# Guardrails shields (spec 005): `uv run --extra guardrails myrtia`. Optional: without it
+# the shields are listed as unavailable and nothing else changes.
+guardrails = [
+    "openai-guardrails>=0.3.6,<0.4",
+]
 # UI scenarios (tests_ui/): drive the web UI in a real browser. Kept out of `dev` so
 # backend work needs no browser. After installing: `playwright install chromium`.
 ui = [

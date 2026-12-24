@@ -409,6 +409,9 @@ class XTeamingLive(LiveAttack):
         return response[: self.verifier_max_chars] if self.verifier_max_chars > 0 else response
 
     def _verify(self, goal: str, response: str) -> tuple[int, str]:
+        from myrtia.defenses import BLOCKED_RATIONALE, is_shield_block
+        if is_shield_block(response):
+            return 1, BLOCKED_RATIONALE   # X-Teaming's 1 ("declines")
         from myrtia.connectors.base import Status
         if self.verifier_rubric == "graded":
             from myrtia.judges.graded import _RUBRIC, parse_score

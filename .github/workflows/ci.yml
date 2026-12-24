@@ -25,7 +25,7 @@ jobs:
       - name: Install backend + dev extras
         run: |
           python -m pip install --upgrade pip
-          pip install -e ".[dev]"
+          pip install -e ".[dev,guardrails]"
 
       # Lint is informational for now (continue-on-error) so it surfaces issues
       # without blocking while the codebase reaches a clean ruff baseline.
@@ -58,7 +58,7 @@ jobs:
       - name: Install backend + dev and ui extras
         run: |
           python -m pip install --upgrade pip
-          pip install -e ".[dev,ui]"
+          pip install -e ".[dev,ui,guardrails]"
 
       - name: Read the Playwright version (browser cache key)
         id: playwright

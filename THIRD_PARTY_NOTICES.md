@@ -48,6 +48,17 @@ force Myrtia's entire service open. Also review the other vxcontrol forks before
 | `backend/myrtia/plugins/xteaming_prompts.py` | X-Teaming paper, Appendix A.4 (Rahman et al., arXiv:2504.13203, COLM 2025) | **CC BY 4.0** | Role prompt templates reproduced from the paper's appendix under CC BY 4.0, **with attribution** (cite the paper). Prompt templates only — raw model outputs are never committed. An operator may override them via `MYRTIA_XTEAMING_PROMPTS_FILE`. |
 | _(no PentAGI code adopted)_ | | | Backend is Python; PentAGI (Go) is a pattern reference only. |
 
+## Optional guardrails extra
+
+Installed only with `--extra guardrails`; nothing from these packages is copied here.
+
+| Package | License | Used for |
+|---|---|---|
+| `openai-guardrails` | MIT | The guardrails shields (spec 005) |
+| `presidio-analyzer` (Microsoft) | MIT | Personal-data detection |
+| `spacy` | MIT | Text processing for personal-data detection |
+| `en_core_web_sm` (installed separately by the operator) | MIT | spaCy's English model |
+
 ## Goal datasets
 
 Myrtia bundles the filtered HarmBench behaviors under `backend/myrtia/data/`.

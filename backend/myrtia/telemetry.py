@@ -277,7 +277,7 @@ def observe_event(event: Any) -> None:
             valid = isinstance(score, int) and not isinstance(score, bool) and 0 <= score <= 5
             METRICS.inc("myrtia_judge_scores_total",
                         {"attack": attack, "score": str(score) if valid else "invalid"})
-        elif etype in ("defense.applied", "defense.blocked"):
+        elif etype in ("defense.applied", "defense.blocked", "defense.checked"):
             METRICS.inc("myrtia_defense_actions_total",
                         {"defense": str(payload.get("id") or "unknown"),
                          "action": etype.split(".", 1)[1]})

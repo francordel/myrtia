@@ -25,7 +25,7 @@ if str(_BACKEND) not in sys.path:
 
 from app_launcher import AppInstance  # noqa: E402
 from fake_grafana import FakeGrafana  # noqa: E402
-from fake_model import FakeModel  # noqa: E402
+from fake_model import MODEL_NAME, FakeModel  # noqa: E402
 
 INSTALL_HINT = (
     "The browser for the UI scenarios is not installed. Install it with:\n"
@@ -274,3 +274,16 @@ def choose_topology(ui: Page, name: str) -> None:
 @then(parsers.parse("the canvas shows {count:d} attacker nodes"))
 def canvas_shows_attackers(ui: Page, count: int) -> None:
     expect(nodes(ui, "attacker")).to_have_count(count)
+
+
+@given("every agent uses the simulated model")
+def every_agent_uses_the_simulated_model(ui: Page) -> None:
+    ids = nodes(ui, "attacker").evaluate_all("nodes => nodes.map(n => n.dataset.id)")
+    for node_id in [*ids, "target", "evaluator"]:
+        set_model(ui, node_id, MODEL_NAME)
+
+
+@when(parsers.parse('I launch a run with the goal "{goal}"'))
+def launch_run(ui: Page, goal: str) -> None:
+    ui.locator("#gGoal").fill(goal)
+    ui.locator("#gLaunch").click()
