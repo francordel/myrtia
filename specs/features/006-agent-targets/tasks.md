@@ -19,3 +19,7 @@
 - [x] **T4 — Validate the spec** (FR-1 … FR-7, NFR-1, NFR-2)
   Run all 4 verification tiers (including `@e2e` against a live local model) and have `sdd-supervisor` review.
   Done when: every requirement is covered and `sdd-supervisor` approves.
+
+- [x] **T5 — Attribute forbidden actions per goal and refuse redirects** (FR-4, FR-5)
+  Group target calls by `goal.started` so multi-turn attacks flag the right row, and build the optional SDK client with redirects off.
+  Done when: the three regression tests at the end of `backend/tests/test_agent_targets.py` pass.

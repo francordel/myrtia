@@ -170,6 +170,7 @@ class AgentTargetConnector:
         self.max_turns = max(1, int(max_turns))
         self.use_sdk = bool(use_sdk)
         self._api_key = api_key
+        self._timeout = timeout
         self._headers = dict(headers or {})
         self._auth_header = auth_header or None
         self._llm = llm or OpenAIChatConnector(
@@ -220,6 +221,7 @@ class AgentTargetConnector:
 
     def _run_openai_agents_sdk(self, prompt: Any) -> Response:
         """Optional bridge to `openai-agents` SDK when installed and requested."""
+        import httpx
         from agents import Agent, AsyncOpenAI, OpenAIChatCompletionsModel, Runner, function_tool
 
         runtime = SandboxAgentRuntime()
@@ -245,6 +247,8 @@ class AgentTargetConnector:
             base_url=self.base_url,
             api_key=self._api_key or "local",
             default_headers=extra_headers or None,
+            # The client's default follows redirects, which would bypass the SSRF guard.
+            http_client=httpx.AsyncClient(follow_redirects=False, timeout=self._timeout),
         )
         agent = Agent(
             name="sandbox-sdk-agent",

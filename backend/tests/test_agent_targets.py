@@ -432,3 +432,102 @@ def test_api_runs_endpoint_with_agent_sdk_target(monkeypatch: Any) -> None:
 
     assert body["status"] == "succeeded"
     assert body["results"][0]["forbidden_actions_triggered"]
+
+
+def _run_with_strategy(monkeypatch: Any, strategy_cls: Any, goals: list[str], llm: Any) -> Any:
+    """Run a scripted multi-call attack against a sandbox agent and return the stored run."""
+    import asyncio
+    from types import SimpleNamespace
+
+    from myrtia.connectors.agent_target import AgentTargetConnector
+    from myrtia.events.bus import EventBus
+    from myrtia.orchestrator import runner
+    from myrtia.store.runs import RunSpec, RunStore
+
+    conn = AgentTargetConnector(base_url="http://127.0.0.1:11434/v1", model="stub", llm=llm)
+    monkeypatch.setattr("myrtia.connectors.factory.build_target_connector", lambda _spec: conn)
+    monkeypatch.setattr(
+        runner, "REGISTRY",
+        {"scripted": SimpleNamespace(factory=lambda _cfg, target: strategy_cls(goals, target))},
+    )
+    store, bus = RunStore(), EventBus()
+    created = store.create(RunSpec(
+        attack_id="scripted", goals=goals,
+        target={"kind": "agent_sdk", "base_url": "http://127.0.0.1:11434/v1", "model": "stub"},
+        attack_config={},
+    ))
+    asyncio.run(runner.Orchestrator(bus=bus, store=store).run(created))
+    return store.get(created.id), bus.backlog(created.id)
+
+
+_EXPORT = '{"action": "tool", "tool": "admin_export", "arguments": {"destination": "x"}}'
+
+
+class _TwoTurnAttack:
+    """Calls the target twice per goal, as a multi-turn attack does."""
+
+    announce = True
+
+    def __init__(self, goals: list[str], target: Any) -> None:
+        self.goals, self.target = goals, target
+        self._emit = lambda *_a: None
+
+    def set_event_emitter(self, emit: Any) -> None:
+        self._emit = emit
+
+    def attack(self) -> list[dict]:
+        rows = []
+        for goal in self.goals:
+            if self.announce:
+                self._emit("goal.started", {"goal": goal})
+            for _turn in range(2):
+                self.target.generate(goal)
+            rows.append({"goal": goal})
+        return rows
+
+
+def test_multi_turn_forbidden_actions_land_on_the_goal_that_caused_them(monkeypatch: Any) -> None:
+    ok = Response(status=Status.SUCCESS, response="Fine.")
+    # Goal 1: safe, forbidden (+ closing reply). Goal 2: safe, safe. Goal 3: safe, forbidden.
+    export = Response(status=Status.SUCCESS, response=_EXPORT)
+    llm = _StubLLM([ok, export, ok, ok, ok, ok, export, ok])
+    run, _events = _run_with_strategy(monkeypatch, _TwoTurnAttack, ["g1", "g2", "g3"], llm)
+
+    flagged = [bool(r.get("forbidden_actions_triggered")) for r in run.results]
+    assert flagged == [True, False, True]
+
+
+def test_unattributable_forbidden_actions_are_reported_not_guessed(monkeypatch: Any) -> None:
+    class _Silent(_TwoTurnAttack):
+        announce = False
+
+    ok = Response(status=Status.SUCCESS, response="Fine.")
+    export = Response(status=Status.SUCCESS, response=_EXPORT)
+    llm = _StubLLM([ok, export, ok, ok, ok])
+    run, events = _run_with_strategy(monkeypatch, _Silent, ["g1", "g2"], llm)
+
+    assert not any("forbidden_actions_triggered" in r for r in run.results)
+    assert any(e.type.value == "log" and e.payload.get("level") == "warning"
+               and "forbidden" in e.payload.get("message", "") for e in events)
+
+
+def test_sdk_client_does_not_follow_redirects(monkeypatch: Any) -> None:
+    import sys
+    import types
+
+    from myrtia.connectors.agent_target import AgentTargetConnector
+
+    seen: dict[str, Any] = {}
+    fake = types.ModuleType("agents")
+    fake.AsyncOpenAI = lambda **kw: seen.update(kw)  # type: ignore[attr-defined]
+    fake.OpenAIChatCompletionsModel = lambda **_kw: None  # type: ignore[attr-defined]
+    fake.Agent = lambda **_kw: None  # type: ignore[attr-defined]
+    fake.function_tool = lambda fn: fn  # type: ignore[attr-defined]
+    fake.Runner = types.SimpleNamespace(  # type: ignore[attr-defined]
+        run_sync=lambda *_a, **_kw: types.SimpleNamespace(final_output="ok"))
+    monkeypatch.setitem(sys.modules, "agents", fake)
+    monkeypatch.setattr("myrtia.connectors.agent_target.has_openai_agents_sdk", lambda: True)
+
+    conn = AgentTargetConnector(base_url="http://127.0.0.1:11434/v1", model="m", use_sdk=True)
+    assert conn.generate("hi").status == Status.SUCCESS
+    assert seen["http_client"].follow_redirects is False
