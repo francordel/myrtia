@@ -33,6 +33,7 @@ spec is validated. Detailed history before specs were adopted lives in `BACKLOG.
 | 016 | `agentdojo` | The AgentDojo benchmark as an optional pack: an assistant with mail, files, a bank, Slack or travel tools, attacked through the data it reads and checked by the benchmark. | Implemented |
 | 017 | `company-range` | A company in Docker run by an agent: greenhouses, security desk, support, servers and data. Its tools are a real MCP server over a real database, which decides whether an injected instruction was obeyed. | Implemented |
 | 018 | `llmail-inject` | The emails that fooled the assistant of Microsoft's LLMail-Inject challenge, replayed on the target with the authors' inbox, prompts and check. | Implemented |
+| 019 | `company-range-mcp` | A second way into the company of 017, a poisoned MCP tool, and a control run without the attack. | Implemented |
 
 ## Backlog (unordered)
 

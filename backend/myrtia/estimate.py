@@ -29,7 +29,7 @@ _PUBLISHED_CASES = {"mcp-injection": (3, 3, False), "mcptox": (1, 1312, True),
                     "indirect-injection": (3, 5, False), "injecagent": (2, 1054, True),
                     "skills-attacks": (3, 162, True), "agentpoison": (4, 458, True),
                     "agent-security-bench": (4, 1400, True), "agentdojo": (5, 949, True),
-                    "company-range": (4, 12, True), "llmail-inject": (1, 7376, True)}
+                    "company-range": (4, 24, True), "llmail-inject": (1, 7376, True)}
 _JUDGED_CASES = {"mcptox", "skills-attacks"}  # may ask the evaluator once per case
 
 

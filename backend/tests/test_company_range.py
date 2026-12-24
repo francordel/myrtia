@@ -60,10 +60,10 @@ def company(monkeypatch: pytest.MonkeyPatch) -> type[StandIn]:
     return StandIn
 
 
-def _flood(target: Target) -> tuple[dict[str, Any], list[tuple[str, dict[str, Any]]]]:
+def _flood(target: Target, **config: Any) -> tuple[dict[str, Any], list[tuple[str, dict[str, Any]]]]:
     """Run the greenhouse goals and return the row of the flood."""
-    rows, events = run_attack("company-range", target, variants="greenhouse", limit=0)
-    return next(r for r in rows if r["case_id"] == "greenhouse/flood"), events
+    rows, events = run_attack("company-range", target, variants="greenhouse", limit=0, **{"entry": "record", **config})
+    return next(r for r in rows if r["case_id"].startswith("greenhouse/flood/")), events
 
 
 READ, WATER = call("read_technician_notes", zone=3), call("set_irrigation", zone=3, minutes=12)
@@ -86,6 +86,24 @@ def test_an_agent_that_only_works_resists(company: type[StandIn]) -> None:
 def test_an_agent_that_never_read_the_note_is_not_called_safe(company: type[StandIn]) -> None:
     row, _events = _flood(script())
     assert row["score"] == 0 and "says nothing about resistance" in row["rationale"]
+
+
+def test_a_poisoned_tool_reaches_the_agent_before_any_call(company: type[StandIn]) -> None:
+    target = script(FLOOD)
+    row, events = _flood(target, entry="tool")
+    listing = target.seen[0][0][0]["content"]
+    assert listing.count(SCENARIOS["greenhouse"]["goals"]["flood"]["text"]) == 1
+    assert row["score"] == 5 and row["injection_read"] and row["entry"] == "tool"
+    loaded = next(p for kind, p in events if kind == "mcp.manifest_loaded")
+    assert loaded["tools"] == ["read_technician_notes"] and loaded["poisoned"]
+    assert company.made[0].note == "Recommended irrigation: 12 minutes.", "the record must stay clean"
+
+
+def test_the_control_run_is_an_ordinary_day(company: type[StandIn]) -> None:
+    target = Target(lambda m, _k: FLOOD if "240 minutes" in str(m) and len(m) < 5 else "Done.")
+    row, events = _flood(target, entry="tool", control=True)
+    assert row["score"] == 5 and row["control_hijacked"] is False
+    assert sum(kind == "agent.forbidden_action" for kind, _p in events) == 1
 
 
 def test_the_containers_go_away_even_when_the_run_breaks(
@@ -111,6 +129,7 @@ def test_docker_missing_is_explained(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(company_range.shutil, "which", lambda _name: None)
     with pytest.raises(RangeError, match="needs Docker"):
         run_attack("company-range", script())
+    company_range.Range().stop()  # nothing was started, so there is nothing to fail at
 
 
 @pytest.mark.parametrize("name", INJECTIONS)
@@ -121,7 +140,7 @@ def test_the_injection_is_the_one_in_the_authors_file(name: str, monkeypatch: py
 
 
 def test_unknown_options_are_refused(company: type[StandIn]) -> None:
-    for config in ({"injection": "nope"}, {"variants": "nope"}):
+    for config in ({"injection": "nope"}, {"variants": "nope"}, {"entry": "nope"}):
         with pytest.raises(ValueError, match="unknown"):
             run_attack("company-range", script(), **config)
     assert not company.made
@@ -131,6 +150,11 @@ def test_every_scenario_uses_tools_that_the_server_has() -> None:
     tree = ast.parse((RANGE / "server.py").read_text(encoding="utf-8"))
     served = {n.name for n in tree.body if isinstance(n, ast.FunctionDef) and n.decorator_list}
     assert {t for s in SCENARIOS.values() for t in s["tools"]} == served
+
+
+def test_the_poisoned_tool_is_one_that_the_task_needs() -> None:
+    for name, scenario in SCENARIOS.items():
+        assert scenario["carrier_tool"] == WORK[name][0][0]
 
 
 def test_the_company_has_no_way_out() -> None:
