@@ -58,7 +58,8 @@ class PluginSpec:
                  description: str = "",
                  config_schema: list[dict] | None = None,
                  paper: str = "", how: list[str] | None = None,
-                 templates: dict[str, str] | None = None) -> None:
+                 templates: dict[str, str] | None = None,
+                 uses_goals: bool = True) -> None:
         self.id = plugin_id
         self.factory = factory
         self.description = description
@@ -69,6 +70,9 @@ class PluginSpec:
         # show exactly what reaches the target and let a researcher edit them
         # (sent back as attack_config.custom_templates).
         self.templates = templates or {}
+        # False for attacks that replay the authors' own cases: the run's goals are only a
+        # label, and the UI does not ask for one.
+        self.uses_goals = uses_goals
 
 
 # Populated by plugin modules at import time (e.g. plugins/council.py).

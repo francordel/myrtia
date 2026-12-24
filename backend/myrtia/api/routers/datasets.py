@@ -46,6 +46,21 @@ async def install_goal_dataset(dataset_id: str) -> dict[str, Any]:
     return await _asyncio.get_running_loop().run_in_executor(None, install, dataset_id)
 
 
+@router.get("/attack-sources")
+async def attack_sources() -> dict[str, Any]:
+    """The authors' original attack files and whether they are downloaded (spec 014)."""
+    from myrtia.data.attack_sources import catalog
+    return {"sources": catalog()}
+
+
+@router.post("/attack-sources/{source_id}/install", dependencies=[Depends(require_token)])
+async def install_attack_source(source_id: str) -> dict[str, Any]:
+    """Fetch one source's pinned files; nothing downloaded is ever executed."""
+    import asyncio as _asyncio
+    from myrtia.data.attack_sources import install
+    return await _asyncio.get_running_loop().run_in_executor(None, install, source_id)
+
+
 @router.post("/models/pull", dependencies=[Depends(require_token)])
 def pull_model(body: ModelPullRequest) -> Any:
     """Pull a local model via Ollama's native API, streaming progress (issue #4).

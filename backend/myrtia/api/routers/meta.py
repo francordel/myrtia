@@ -191,11 +191,18 @@ async def install_pack(pack_id: str) -> dict[str, Any]:
 
 @router.get("/plugins")
 async def plugins() -> dict[str, Any]:
+    from myrtia.data.attack_sources import SOURCES, summary
+
+    def source(spec: Any) -> dict[str, Any] | None:
+        source_id = getattr(spec.factory, "source_id", "")
+        return summary(source_id) if source_id in SOURCES else None
+
     return {
         "plugins": [
             {"id": s.id, "description": s.description, "config_schema": s.config_schema,
              "paper": getattr(s, "paper", ""), "how": getattr(s, "how", []),
-             "templates": getattr(s, "templates", {})}
+             "templates": getattr(s, "templates", {}),
+             "uses_goals": getattr(s, "uses_goals", True), "source": source(s)}
             for s in PLUGINS.values()
         ]
     }

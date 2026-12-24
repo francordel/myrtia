@@ -146,6 +146,8 @@ def _build_initial_messages(prompt: Any, agent_name: str) -> list[dict[str, str]
 class AgentTargetConnector:
     """Myrtia target connector driving a multi-step tool-using sandbox agent."""
 
+    accepts_conversation = False  # it is already an agent, with its own tools and prompt
+
     def __init__(
         self,
         base_url: str,

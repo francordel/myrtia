@@ -17,7 +17,7 @@ from myrtia.events.bus import BUS
 from myrtia.events.schema import Event, EventType
 from myrtia.orchestrator.runner import ORCHESTRATOR
 from myrtia.plugins.base import REGISTRY as PLUGINS
-from myrtia.store.runs import RunSpec, STORE
+from myrtia.store.runs import RunSpec, STORE, dataset_of
 
 router = APIRouter()
 
@@ -241,7 +241,7 @@ async def export_run(run_id: str, format: str = "json") -> Any:
         w.writerow(["experiment_title", "goal", "dataset", "purpose", "turn", "winner_model", "score", "success", "prompt", "response"])
         for i, r in enumerate(run.results or []):
             goal = r.get("goal", "")
-            source = run.spec.goal_datasets[i] if i < len(run.spec.goal_datasets) else ""
+            source = dataset_of(run.spec, i, goal)
             turns = r.get("council_turns") or []
             if turns:
                 for t in turns:

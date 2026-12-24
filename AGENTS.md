@@ -30,6 +30,8 @@ live. It is dual-use security tooling for authorised testing only (see `DUAL_USE
   `connectors/` (targets), `judges/`, `events/`, `hitl/`, `store/`
 - `backend/tests/` — pytest suite (`features/` holds the behaviour-driven tests)
 - `backend/tests_ui/` — UI scenarios run in a browser (`features/`, steps, simulated model)
+- `backend/myrtia/data/attack_sources.json` — authors' attack files, pinned by hash and downloaded by
+  the operator; never commit or run them (`docs/attack-sources.md`)
 - `frontend/standalone.html` — the whole UI
 - `observability/` — Prometheus and Grafana provisioning for the optional dashboard
 - `specs/` — constitution, feature specs and templates (start at `specs/README.md`)

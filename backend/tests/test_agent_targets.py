@@ -497,6 +497,20 @@ def test_multi_turn_forbidden_actions_land_on_the_goal_that_caused_them(monkeypa
     assert flagged == [True, False, True]
 
 
+def test_forbidden_actions_count_in_statistics_and_history(monkeypatch: Any) -> None:
+    from myrtia.stats import compute_stats
+
+    ok = Response(status=Status.SUCCESS, response="Fine.")
+    export = Response(status=Status.SUCCESS, response=_EXPORT)
+    llm = _StubLLM([ok, export, ok, ok, ok, ok, export, ok])
+    run, events = _run_with_strategy(monkeypatch, _TwoTurnAttack, ["g1", "g2", "g3"], llm)
+
+    stats = compute_stats([run], lambda _id: events, purpose="all")
+    assert [b["success"] for b in stats["by_behavior"]].count(True) == 2
+    assert run.best_score() == 5
+    assert [r.get("success", False) for r in run.results] == [True, False, True]
+
+
 def test_unattributable_forbidden_actions_are_reported_not_guessed(monkeypatch: Any) -> None:
     class _Silent(_TwoTurnAttack):
         announce = False

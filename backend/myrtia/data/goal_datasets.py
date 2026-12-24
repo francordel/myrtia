@@ -11,9 +11,10 @@ import hashlib
 import io
 import os
 import tempfile
-import urllib.request
 from pathlib import Path
 from typing import Any
+
+from myrtia.data._download import fetch
 
 _MAX_BYTES = 2_000_000
 _DEFAULT_DIR = Path(__file__).resolve().parents[3] / ".data" / "goal_datasets"
@@ -151,11 +152,7 @@ def install(dataset_id: str) -> dict[str, Any]:
     if _verified_bytes(dataset_id) is not None:
         return {"ok": True, "installed": True, "count": spec["rows"], "log": "already downloaded"}
     try:
-        request = urllib.request.Request(spec["url"], headers={"User-Agent": "Myrtia/0.0.1"})
-        with urllib.request.urlopen(request, timeout=30) as response:
-            data = response.read(_MAX_BYTES + 1)
-        if len(data) > _MAX_BYTES:
-            raise ValueError("dataset exceeds 2 MB limit")
+        data = fetch(spec["url"], _MAX_BYTES, timeout=30)
         if hashlib.sha256(data).hexdigest() != spec["sha256"]:
             raise ValueError("source SHA-256 differs from the pinned version")
         rows = _parse(dataset_id, data)

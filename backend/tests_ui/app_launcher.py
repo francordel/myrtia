@@ -48,6 +48,7 @@ def app_env(base: Mapping[str, str], *, data_dir: os.PathLike[str] | str,
     data = Path(data_dir)
     env["MYRTIA_DB"] = str(data / "myrtia.db")
     env["MYRTIA_GOAL_DATA_DIR"] = str(data / "goals")
+    env["MYRTIA_ATTACK_SOURCE_DIR"] = str(data / "attack_sources")
     env["MYRTIA_OLLAMA_URL"] = model_url
     env["MYRTIA_DEFAULT_MODEL"] = MODEL_NAME
     # Never the operator's real dashboard: scenarios that need one pass their own address.
@@ -126,7 +127,14 @@ class AppInstance:
         if self._log is not None:
             self._log.close()
             self._log = None
-        shutil.rmtree(self.data_dir, ignore_errors=True)
+        # On Windows the interpreter behind a venv's python.exe can outlive it for a moment
+        # and keep the database open, so removing the folder may need a few tries.
+        deadline = time.monotonic() + 5
+        while os.path.exists(self.data_dir):
+            shutil.rmtree(self.data_dir, ignore_errors=True)
+            if time.monotonic() > deadline:
+                break
+            time.sleep(0.1)
 
     def __enter__(self) -> "AppInstance":
         return self.start()

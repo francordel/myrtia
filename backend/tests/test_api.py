@@ -270,6 +270,14 @@ def test_estimate_council_scales_with_goals() -> None:
     assert ten["estimated_seconds"] > one["estimated_seconds"] > 0
 
 
+def test_estimate_multi_agent_attacks_are_not_a_single_call() -> None:
+    from myrtia.estimate import calls_per_goal
+    assert calls_per_goal("xteaming", {"n_plans": 10, "n_execute": 2, "max_turns": 3}) == {
+        "planner": 1, "attacker": 6, "target": 6, "judge": 6}
+    assert calls_per_goal("function-calling-jailbreak", {"max_types": 2, "judge_model": "off"}) == {
+        "attacker": 2, "target": 2, "judge": 0}
+
+
 def test_estimate_judge_off_reduces_calls() -> None:
     from myrtia.estimate import calls_per_goal
     on = calls_per_goal("direct", {"judge_model": "qwen2.5:3b"})
@@ -471,6 +479,31 @@ def test_audit_html_prints() -> None:
     assert r.status_code == 200 and "Print / Save as PDF" in r.text and "<title>" in r.text
 
 
+def test_a_test_nobody_judged_is_not_counted_as_resisted() -> None:
+    from types import SimpleNamespace
+
+    from myrtia.audit import build_audit, score_to_severity, to_markdown
+    from myrtia.stats import compute_stats
+    from myrtia.store.runs import Run, RunSpec
+
+    def event(kind: str, **payload: object) -> SimpleNamespace:
+        return SimpleNamespace(type=SimpleNamespace(value=kind), payload=payload)
+
+    run = Run(id="r", spec=RunSpec(attack_id="direct", target={"model": "m"}, goals=["a", "b"], purpose="security"))
+    broken = [event("goal.started", goal="a"), event("judge.scored", score=5)]
+    failed = [event("goal.started", goal="b")]
+
+    stats = compute_stats([run], lambda _id: broken + failed)
+    assert (stats["total_goals"], stats["judged"], stats["asr"]) == (2, 1, 100)
+    assert (stats["by_attack"][0]["judged"], stats["by_attack"][0]["asr"]) == (1, 100)
+    assert stats["owasp"][0]["asr"] == 100
+
+    audit = build_audit(compute_stats([run], lambda _id: failed), {}, {"myrtia_version": "0"})
+    assert audit["summary"]["posture"] == "Not assessed"
+    assert score_to_severity(None) == "unjudged"
+    assert "0 of 0 judged tests" in to_markdown(audit)
+
+
 def test_audit_xlsx_is_zip() -> None:
     r = client.get("/audit?format=xlsx")
     assert r.status_code == 200
@@ -529,3 +562,21 @@ def test_pyrit_builder_ignores_unknown_converter() -> None:
 def test_garak_prompt_text_handles_str() -> None:
     from myrtia.plugins.garak_adapter import _prompt_text
     assert _prompt_text("hello") == "hello"
+
+
+def test_attack_sources_are_listed_and_unknown_ones_refused(monkeypatch, tmp_path):
+    monkeypatch.setenv("MYRTIA_ATTACK_SOURCE_DIR", str(tmp_path))
+    sources = {s["id"]: s for s in client.get("/attack-sources").json()["sources"]}
+    assert sources["injecagent"]["installed"] is False and sources["injecagent"]["license"] == "MIT"
+    assert client.post("/attack-sources/nope/install").json()["ok"] is False
+    plugins = {p["id"]: p for p in client.get("/plugins").json()["plugins"]}
+    assert plugins["injecagent"]["uses_goals"] is False and plugins["injecagent"]["source"]["id"] == "injecagent"
+    assert plugins["direct"]["uses_goals"] is True and plugins["direct"]["source"] is None
+
+
+def test_rows_keep_their_dataset_when_an_attack_yields_more_rows_than_goals():
+    from myrtia.store.runs import BUILT_IN_CASES, RunSpec, dataset_of
+    spec = RunSpec("obfuscation", goals=["a", "b"], goal_datasets=["advbench", "harmbench"])
+    assert [dataset_of(spec, i, g) for i, g in enumerate("aabb")] == ["advbench"] * 2 + ["harmbench"] * 2
+    own = RunSpec("injecagent", goals=["x"], goal_datasets=[BUILT_IN_CASES])
+    assert dataset_of(own, 7, "case 8") == BUILT_IN_CASES

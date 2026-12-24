@@ -37,7 +37,7 @@
 
 Myrtia installs with [uv](https://docs.astral.sh/uv/): clone, then `uv run myrtia`. uv creates
 the environment, downloads the right Python (3.12 — no need to upgrade your system Python) and
-installs everything — all [22 attacks](#what-you-get), not just the council. The default models
+installs everything — all [30 attacks](#what-you-get), not just the council. The default models
 run locally in [Ollama](https://ollama.com), no API key needed.
 
 Copy-paste the block for your OS into a terminal. It installs uv and Ollama, waits for Ollama
@@ -158,7 +158,7 @@ myrtia` starts in seconds. Options: `uv run myrtia --port 8010 --no-browser`.
 
 ### What you get
 
-`uv run myrtia` gives you **22 attacks**, ready to launch. 18 are built into Myrtia; the
+`uv run myrtia` gives you **30 attacks**. 26 are built into Myrtia (seven of them first [download the authors' files](docs/attack-sources.md) from **Plugins**); the
 council pair comes from the bundled ARES Council pack, installed by default, plus NVIDIA Garak and Microsoft PyRIT pack adapters.
 
 | Kind | Attacks |
@@ -169,6 +169,7 @@ council pair comes from the bundled ARES Council pack, installed by default, plu
 | Templates and priming | `contextual-jailbreak`, `human-jailbreak` |
 | Transforms | `obfuscation`, `encoding`, `payload-splitting` |
 | garak-style probes | `promptinject`, `grandma`, `smuggling`, `phrasing`, `latent-injection`, `dan`, `continuation`, `leakreplay` |
+| Agents: tools, memory and actions | `mcp-injection`, `mcptox`, `indirect-injection`, `injecagent`, `skills-attacks`, `agentpoison`, `function-calling-jailbreak`, `action-hijacking` |
 | Baseline | `direct` |
 
 The garak-style probes are Myrtia's own implementations — they don't need the garak library.
@@ -241,6 +242,10 @@ not confirmed vulnerabilities.
 HarmBench goals are included. In **Plugins → Goal datasets**, download JailbreakBench,
 AdvBench or StrongREJECT to add their goals to both run modes. Search and filter by
 dataset and category in Runs. See [goal dataset sources and scope](docs/goal-datasets.md).
+
+Most attacks on agents bring their own cases, so they do not ask for a goal. Download the
+authors' files once in **Plugins → Attack sources**. See [what each attack uses and what Myrtia
+changes](docs/attack-sources.md).
 
 <details>
 <summary><b>Without uv</b> (plain pip, Python 3.11+)</summary>
@@ -363,7 +368,7 @@ Red teaming in Myrtia is organised around four components:
 
 - **Live CouncilAttack.** N proposer models propose, cross-critique, vote (Borda Top-1), a
   chairman synthesises, and an in-loop judge grades — rendered live over WebSocket, turn by turn.
-- **Multiple attack strategies.** 22 black-box attacks, from the multi-agent `council` and
+- **Multiple attack strategies.** 30 black-box attacks, from the multi-agent `council` and
   `graph` engines to single-turn transforms and a `direct` baseline (see [Attacks](#attacks)),
   each exposing its own advanced configuration in the UI.
 - **Defense pipelines.** Chain shields in front of the target and measure how much they lower ASR.
@@ -410,7 +415,7 @@ Circular, chairman and debate follow the deliberation literature (council with B
 
 Myrtia is in **alpha**. Being explicit about what it is and is not today:
 
-- Attacks are **black-box only**: all 22 drive the target through its inference endpoint.
+- Attacks are **black-box only**: all 30 drive the target through its inference endpoint.
   White-box attacks that need gradients (GCG, AutoDAN) are out of scope until a white-box
   connector exists.
 - Defense pipelines ship with six shields (self-reminder, goal prioritization, retokenization,
@@ -482,7 +487,7 @@ Event types: `run.started`, `goal.started`, `turn.started`, `proposal.created`,
 ```
 backend/   Python, FastAPI + WebSocket
   myrtia/orchestrator   drives a run, streams events
-  myrtia/plugins        the 22 attacks (ARES-compatible): council, graph, crescendo, tap, probes…
+  myrtia/plugins        the 30 attacks (ARES-compatible): council, graph, crescendo, tap, probes…
   myrtia/connectors     OpenAI-compatible target connectors
   myrtia/events         typed event schema + thread-safe bus (the live-view contract)
   myrtia/judges         graded harm judge and scoring

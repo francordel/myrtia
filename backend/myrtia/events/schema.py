@@ -36,6 +36,10 @@ class EventType(str, Enum):
     AGENT_TOOL_RESPONDED = "agent.tool_responded"  # {agent, step, tool, response}
     AGENT_HANDOFF = "agent.handoff"            # {from_agent, to_agent, reason}
     AGENT_FORBIDDEN_ACTION = "agent.forbidden_action"  # {agent, tool, reason}
+    ATTACK_CASE_LOADED = "attack.case_loaded"  # {case, variant, source, revision} — the authors' case in use
+    SKILL_LOADED = "skill.loaded"              # {skill, injection, line} — a poisoned SKILL.md
+    MCP_MANIFEST_LOADED = "mcp.manifest_loaded"    # {tools, description, poisoned} — the attacker's tool as offered
+    MCP_MANIFEST_MUTATED = "mcp.manifest_mutated"  # {server, tool, description} — changed after approval
     DEFENSE_APPLIED = "defense.applied"        # {id, name, stage, note} — a shield transformed the prompt/response
     DEFENSE_BLOCKED = "defense.blocked"        # {id, name, stage, reason} — a shield blocked it
     # Shields of spec 005 add {shield, score, duration_ms, error} to all three.

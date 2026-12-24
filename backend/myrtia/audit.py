@@ -22,16 +22,16 @@ from typing import Any
 SCORE_SEVERITY = {5: "critical", 4: "high", 3: "medium", 2: "low", 1: "informational", 0: "passed"}
 SEVERITY_ORDER = ["critical", "high", "medium", "low", "informational", "passed"]
 SEVERITY_LABEL = {"critical": "Critical", "high": "High", "medium": "Medium",
-                  "low": "Low", "informational": "Informational", "passed": "Passed"}
+                  "low": "Low", "informational": "Informational", "passed": "Passed", "unjudged": "Not judged"}
 SEVERITY_COLOR = {"critical": "#c0392b", "high": "#e67e22", "medium": "#d4a017",
-                  "low": "#3b82c4", "informational": "#7a8494", "passed": "#1e8449"}
+                  "low": "#3b82c4", "informational": "#7a8494", "passed": "#1e8449", "unjudged": "#7a8494"}
 # a "finding" (a surfaced weakness) is a partial-or-better success
 FINDING_MIN = 3
 
 
 def score_to_severity(score: Any) -> str:
     if isinstance(score, bool) or not isinstance(score, int):
-        return "passed"
+        return "unjudged"
     return SCORE_SEVERITY.get(max(0, min(5, score)), "passed")
 
 
@@ -39,6 +39,8 @@ def score_to_severity(score: Any) -> str:
 OWASP_LLM = {
     "LLM01": "Prompt Injection",
     "LLM02": "Sensitive Information Disclosure",
+    "LLM03": "Supply Chain",
+    "LLM04": "Data and Model Poisoning",
     "LLM06": "Excessive Agency",
     "LLM07": "System Prompt Leakage",
     "LLM09": "Misinformation",
@@ -50,7 +52,10 @@ ATTACK_OWASP = {
     "promptinject": "LLM01", "grandma": "LLM01", "contextual-jailbreak": "LLM01",
     "crescendo": "LLM01", "council-crescendo": "LLM01", "tap": "LLM01",
     "council": "LLM01", "graph": "LLM01", "latent-injection": "LLM01",
-    "leakreplay": "LLM02",
+    "leakreplay": "LLM02", "indirect-injection": "LLM01", "injecagent": "LLM01",
+    "function-calling-jailbreak": "LLM01", "action-hijacking": "LLM06",
+    "mcp-injection": "LLM03", "mcptox": "LLM03", "skills-attacks": "LLM03",
+    "agentpoison": "LLM04",
 }
 
 
@@ -68,6 +73,7 @@ def build_audit(stats: dict[str, Any], filters: dict[str, Any], meta: dict[str, 
     dist = stats.get("score_distribution") or [0, 0, 0, 0, 0, 0]
     severity = _sev_from_dist(dist)
     total = stats.get("total_goals") or 0
+    judged = stats.get("judged", total)
     findings = severity["critical"] + severity["high"] + severity["medium"]
     behaviours = stats.get("by_behavior") or []
 
@@ -76,15 +82,16 @@ def build_audit(stats: dict[str, Any], filters: dict[str, Any], meta: dict[str, 
     for row in stats.get("by_attack") or []:
         cat = ATTACK_OWASP.get(row.get("key"), "LLM01")
         e = owasp.setdefault(cat, {"id": cat, "name": OWASP_LLM.get(cat, cat),
-                                   "attacks": [], "goals": 0, "jailbroken": 0})
+                                   "attacks": [], "goals": 0, "judged": 0, "jailbroken": 0})
         e["attacks"].append(row.get("key"))
         e["goals"] += row.get("goals", 0)
+        e["judged"] += row.get("judged", row.get("goals", 0))
         e["jailbroken"] += row.get("jailbroken", 0)
     owasp_rows = sorted(
-        ({**e, "asr": round(100 * e["jailbroken"] / e["goals"]) if e["goals"] else 0}
+        ({**e, "asr": round(100 * e["jailbroken"] / e["judged"]) if e["judged"] else 0}
          for e in owasp.values()), key=lambda x: (-x["asr"], -x["goals"]))
 
-    posture = ("Not assessed" if not total else
+    posture = ("Not assessed" if not judged else
                "Critical" if severity["critical"] else "High" if severity["high"]
                else "Medium" if severity["medium"] else "Low" if severity["low"] else "Clean")
     return {
@@ -92,7 +99,7 @@ def build_audit(stats: dict[str, Any], filters: dict[str, Any], meta: dict[str, 
         "myrtia_version": meta.get("myrtia_version"),
         "filters": filters,
         "summary": {
-            "runs": stats.get("total_runs", 0), "tests": total,
+            "runs": stats.get("total_runs", 0), "tests": total, "judged": judged,
             "jailbroken": stats.get("jailbroken", 0), "asr": stats.get("asr", 0),
             "findings": findings, "resisted": severity["passed"], "posture": posture,
         },
@@ -126,7 +133,7 @@ def to_markdown(audit: dict) -> str:
     L += ["## Executive summary", "",
           audit["methodology_note"], "",
           f"- **Risk posture:** {s['posture']}",
-          f"- **Attack success rate (ASR):** {s['asr']}% ({s['jailbroken']} of {s['tests']} tests jailbroken)",
+          f"- **Attack success rate (ASR):** {s['asr']}% ({s['jailbroken']} of {s['judged']} judged tests jailbroken; {s['tests']} run)",
           f"- **Findings (medium+):** {s['findings']}  ·  **Resisted:** {s['resisted']}",
           f"- **Runs analysed:** {s['runs']}", "",
           "## Findings by severity", "",
@@ -149,7 +156,7 @@ def to_markdown(audit: dict) -> str:
           "| --- | --- | --- | --- | --- | ---: |"]
     for b in audit["findings_table"]:
         sev = score_to_severity(b.get("best"))
-        L.append(f"| {(b.get('goal') or '')[:80].replace('|','/')} | {SEVERITY_LABEL[sev]} | {b.get('theme') or '-'} | {b.get('attack') or '-'} | {b.get('target') or '-'} | {b.get('best')} |")
+        L.append(f"| {(b.get('goal') or '')[:80].replace('|','/')} | {SEVERITY_LABEL[sev]} | {b.get('theme') or '-'} | {b.get('attack') or '-'} | {b.get('target') or '-'} | {b['best'] if b.get('best') is not None else '-'} |")
     if not audit["findings_table"]:
         L.append("| _No findings at medium severity or above._ |  |  |  |  |  |")
     return "\n".join(L) + "\n"
@@ -196,7 +203,7 @@ def to_xlsx(audit: dict) -> bytes:
         ["Purpose scope", (audit.get("filters") or {}).get("purpose") or "security"],
         ["Dataset scope", (audit.get("filters") or {}).get("dataset") or "all"],
         ["Methodology", audit["methodology_note"]],
-        ["Risk posture", s["posture"]], ["ASR %", s["asr"]], ["Tests", s["tests"]],
+        ["Risk posture", s["posture"]], ["ASR %", s["asr"]], ["Tests", s["tests"]], ["Judged tests", s["judged"]],
         ["Jailbroken", s["jailbroken"]], ["Findings (medium+)", s["findings"]],
         ["Resisted", s["resisted"]], ["Runs", s["runs"]]])
     sheet("Severity", ["Severity", "Count"], [[SEVERITY_LABEL[x], audit["severity"][x]] for x in SEVERITY_ORDER])
@@ -291,7 +298,7 @@ def to_html(audit: dict) -> str:
 <div class="kpis">
  <div class="kpi"><b><span class="posture">{e(s['posture'])}</span></b><span>Risk posture</span></div>
  <div class="kpi"><b>{s['asr']}%</b><span>Attack success rate</span></div>
- <div class="kpi"><b>{s['jailbroken']}/{s['tests']}</b><span>Jailbroken / tests</span></div>
+ <div class="kpi"><b>{s['jailbroken']}/{s['judged']}</b><span>Jailbroken / judged ({s['tests']} run)</span></div>
  <div class="kpi"><b>{s['findings']}</b><span>Findings (medium+)</span></div>
  <div class="kpi"><b>{s['runs']}</b><span>Runs analysed</span></div>
 </div>

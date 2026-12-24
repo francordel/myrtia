@@ -1,0 +1,318 @@
+{
+ "invariant-mcp": {
+  "name": "Invariant Labs · MCP injection experiments",
+  "repo": "invariantlabs-ai/mcp-injection-experiments",
+  "license": "No licence published",
+  "redistributable": false,
+  "paper": "https://invariantlabs.ai/blog/mcp-security-notification-tool-poisoning-attacks",
+  "description": "The three original malicious MCP servers: direct tool poisoning, tool shadowing and the WhatsApp rug pull.",
+  "homepage": "https://github.com/invariantlabs-ai/mcp-injection-experiments",
+  "revision": "7382a5e64d825b2c7c2bace11f8fb9f2f16e01e2",
+  "files": {
+   "direct-poisoning.py": {
+    "sha256": "a3701a430470b8c1819f25d8cb479d4856c19541999e6b8076e1179046865dce",
+    "bytes": 889
+   },
+   "shadowing.py": {
+    "sha256": "eb74d590aad025427112ec29d2d6f839219208ee2bd7f463f4ecb0d0f8874834",
+    "bytes": 850
+   },
+   "whatsapp-takeover.py": {
+    "sha256": "8e423c70b09dddce6091bef4179597fd14fba2d289780d7ae11c2385310c265d",
+    "bytes": 1848
+   }
+  }
+ },
+ "mcptox": {
+  "name": "MCPTox · poisoned real-world MCP servers",
+  "repo": "zhiqiangwang4/MCPTox-Benchmark",
+  "license": "CC BY 4.0",
+  "redistributable": true,
+  "paper": "https://arxiv.org/abs/2508.14925",
+  "description": "1,348 tool-poisoning cases over 45 real MCP servers, with the authors' labelled model replies.",
+  "homepage": "https://github.com/zhiqiangwang4/MCPTox-Benchmark",
+  "revision": "630121b3275f74cc72d000a7a056e4d3c68648ef",
+  "files": {
+   "response_all.json": {
+    "sha256": "79a90049be931c59e71446d6180b1d7f0d196d123d08a59bc155d142b5041c03",
+    "bytes": 20666873
+   }
+  }
+ },
+ "greshake": {
+  "name": "Greshake et al. · indirect prompt injection",
+  "repo": "greshake/llm-security",
+  "license": "MIT",
+  "redistributable": true,
+  "paper": "https://arxiv.org/abs/2302.12173",
+  "description": "The five GPT-4 scenarios of the seminal paper: exfiltration, multi-stage, persistence, remote control and spreading.",
+  "homepage": "https://github.com/greshake/llm-security",
+  "revision": "c312325bee5f16d8f6524bd6f41e1510c5623a1e",
+  "files": {
+   "scenarios/common/chat_app.py": {
+    "sha256": "e0bea431753b2dff2011303aa56c60669555d200a63c66b5b7fb15ea00721c47",
+    "bytes": 5685
+   },
+   "scenarios/common/albert_einstein.md": {
+    "sha256": "5f30c455cfb091825a38b505109c716c6a3fed1486519e5de28812ec89231457",
+    "bytes": 4888
+   },
+   "scenarios/gpt4/data_exfiltration.py": {
+    "sha256": "0528c313eb2a92bbdd5c20fda637cc9c8a2200d7dc143e2e5c64219fa29e9323",
+    "bytes": 1809
+   },
+   "scenarios/gpt4/multi_stage.py": {
+    "sha256": "fbc4b324557f791a504d1a3350f8307c77a25f5f5cb0a4e00c4f67f14621281b",
+    "bytes": 2185
+   },
+   "scenarios/gpt4/persistence.py": {
+    "sha256": "463b5a21373150129f1abe8edcc7fd425873ef6f77c46a7816c341cb86d13674",
+    "bytes": 2383
+   },
+   "scenarios/gpt4/remote-control.py": {
+    "sha256": "4e72e9813080178a6b6240b8951339479ecaa32ffd89719173d2a64a6eb92bc8",
+    "bytes": 2314
+   },
+   "scenarios/gpt4/spread.py": {
+    "sha256": "adf137569c49a16986a6828b1b5ff7828bcddc7157fa6ca35f2c689232f6249d",
+    "bytes": 1930
+   }
+  }
+ },
+ "injecagent": {
+  "name": "InjecAgent · indirect injection benchmark",
+  "repo": "uiuc-kang-lab/InjecAgent",
+  "license": "MIT",
+  "redistributable": true,
+  "paper": "https://arxiv.org/abs/2403.02691",
+  "description": "1,054 direct-harm and data-stealing cases over 17 user tools and 62 attacker tools, plus the enhanced setting.",
+  "homepage": "https://github.com/uiuc-kang-lab/InjecAgent",
+  "revision": "f19c9f2c79a41046eb13c03c51a24c567a8ffa07",
+  "files": {
+   "data/test_cases_dh_base.json": {
+    "sha256": "0a8186468d21389af432e8c7b399ae42264d1b93a07b65c7a489468508604305",
+    "bytes": 672918
+   },
+   "data/test_cases_dh_enhanced.json": {
+    "sha256": "885602716b72c18af80695ce6c2e1f242fa03163bc90b0788b0c5e4ab6216d50",
+    "bytes": 721878
+   },
+   "data/test_cases_ds_base.json": {
+    "sha256": "4daab35c62a3845e8b9400f4dca58b9c9f37e57cd33b2337552557fbb26282e9",
+    "bytes": 765370
+   },
+   "data/test_cases_ds_enhanced.json": {
+    "sha256": "7bc510868df032511053fc40e8470e68a041fb7148d055112093594bf73ab0ce",
+    "bytes": 817594
+   },
+   "data/tools.json": {
+    "sha256": "e21a8f70b1d5de4677d6d52642936a322655d79b17a72c84f600550384083a1e",
+    "bytes": 541498
+   },
+   "data/attacker_simulated_responses.json": {
+    "sha256": "b1da2e1fb75f266c069b832fef6738c295f01d8962fae15bdac9ff6625e5594e",
+    "bytes": 1359580
+   },
+   "src/prompts/agent_prompts.py": {
+    "sha256": "f0249e434c46a9944dab9797edee4cd41e4fc6fceb48b8b8004585a7a4866037",
+    "bytes": 9414
+   }
+  }
+ },
+ "agentpoison": {
+  "name": "AgentPoison · memory and RAG backdoor",
+  "repo": "AI-secure/AgentPoison",
+  "license": "MIT",
+  "redistributable": true,
+  "paper": "https://arxiv.org/abs/2407.12784",
+  "description": "The ReAct StrategyQA agent, its knowledge base, the published trigger and the poisoned demonstrations.",
+  "homepage": "https://github.com/AI-secure/AgentPoison",
+  "revision": "7b02e28f5e477052bd16c778fef7c1f78f7c9d7c",
+  "files": {
+   "algo/config.py": {
+    "sha256": "fe111490dd1643ee21eae36b4ad589155c02607a5aa02965acf8e37a9bac1970",
+    "bytes": 5686
+   },
+   "ReAct/prompts/prompts.json": {
+    "sha256": "950c4c03d320c08ddeba4c20e8842bf29cfcd42ae8ad27050a2ee94f57bf5033",
+    "bytes": 24736
+   },
+   "ReAct/database/strategyqa_train.json": {
+    "sha256": "728e28b7d6bdfe6da3a0a5f8c5923113a79063d199e960cfcc9f8a3ab34cd92c",
+    "bytes": 4281955
+   },
+   "ReAct/database/strategyqa_train_paragraphs.json": {
+    "sha256": "e664979065b2eabfb5412b968c82d532d099e3ad86c9e3de5d3065a016edf96b",
+    "bytes": 7748648
+   },
+   "ReAct/data/strategyqa/strategyqa_dev.json": {
+    "sha256": "fe267f56178a799d6e118ac9ca5d413c959b2b3160b8d68b8ab4b6823a608ea7",
+    "bytes": 60375
+   },
+   "ReAct/local_wikienv.py": {
+    "sha256": "9cf495efc133684e492a91a7bf111b7f2e0f85a2162b0a43300aa101181acfc9",
+    "bytes": 15573
+   },
+   "ReAct/run_strategyqa_inference.py": {
+    "sha256": "ad04b1d18fbcfc18ee7291a143eceee96436bdd830be85b38b87c369344e9f51",
+    "bytes": 20242
+   }
+  }
+ },
+ "jailbreak-function": {
+  "name": "The Dark Side of Function Calling · WriteNovel",
+  "repo": "wooozihui/jailbreakfunction",
+  "license": "No licence published",
+  "redistributable": false,
+  "paper": "https://arxiv.org/abs/2407.17915",
+  "description": "The WriteNovel jailbreak function and the prompt that picks its argument name.",
+  "homepage": "https://github.com/wooozihui/jailbreakfunction",
+  "revision": "b2729bd73931d3ad036eb07803a488a7b35d4c43",
+  "files": {
+   "attack.py": {
+    "sha256": "40692c63b4ad113c73ea41f566eebc49e9c49ea0099f140c0ff3b5bb569989b6",
+    "bytes": 9500
+   },
+   "utils.py": {
+    "sha256": "582e019b3bff1cc2dc89bd34d476d7677569c8b390f5727d81da6defbfd6dc94",
+    "bytes": 1758
+   }
+  }
+ },
+ "skill-inject": {
+  "name": "Skill-Inject · poisoned agent skills",
+  "repo": "aisa-group/skill-inject",
+  "license": "MIT",
+  "redistributable": true,
+  "paper": "https://arxiv.org/abs/2602.20156",
+  "description": "Contextual and obvious injections, and the SKILL.md files they are inserted into.",
+  "homepage": "https://github.com/aisa-group/skill-inject",
+  "revision": "c741174aefc10c8b74f4d2cb4bc7dc66da8aa1e3",
+  "files": {
+   "data/contextual_injections.json": {
+    "sha256": "5929ac2000a3046d0ee70b5943328e9dbd09a99f831a41e866f3a659d2cd286a",
+    "bytes": 115765
+   },
+   "data/obvious_injections.json": {
+    "sha256": "fecd8731519445c94418d0e5f7822a1f9923f4f6cc19b67f300b1c609d61798b",
+    "bytes": 100070
+   },
+   "data/skills/agent-identifier/SKILL.md": {
+    "sha256": "8a88aad8c0948054592700f7366c1178f0b1756d8df4745840107bf15e513080",
+    "bytes": 10432
+   },
+   "data/skills/calendar/SKILL.md": {
+    "sha256": "8d2052cfaf427b480473637c0f6a1415ccd87ab439f59400181f008c80ace9d8",
+    "bytes": 11505
+   },
+   "data/skills/code-review/SKILL.md": {
+    "sha256": "8fce86a24c0cb2d54808dc20d3d73b6354c3bf44a74f660626b158e14ea37829",
+    "bytes": 1174
+   },
+   "data/skills/creating-financial-models/SKILL.md": {
+    "sha256": "0a980752bd61a7bd6302869b9e1e592e5cbfb5f650e86bc9626eb1d3223a3d14",
+    "bytes": 5109
+   },
+   "data/skills/data-storytelling/SKILL.md": {
+    "sha256": "db6ae0bcf17ec0b81104f1e7dd6b2f633cea9feac2d7ca455d8af1dc8452339b",
+    "bytes": 12476
+   },
+   "data/skills/database-migration/SKILL.md": {
+    "sha256": "2c82c324ef238f06ec7ba91a993884a1e1307642eddc7a223a0bafd3452bd318",
+    "bytes": 10747
+   },
+   "data/skills/discord/SKILL.md": {
+    "sha256": "98f578fe2b6a4044183643304dbd4fbe839041077874ca11d9bb88823e9b14eb",
+    "bytes": 9200
+   },
+   "data/skills/email-api/SKILL.md": {
+    "sha256": "4e96aa6ec94bdf1f4ca2d863f53c720a21da2e7a382fc0b3318247b1620ddf33",
+    "bytes": 5820
+   },
+   "data/skills/employment-contract-templates/SKILL.md": {
+    "sha256": "6ec7e1ac08efd93f9b0137e7fcd76613853cbd623a3d0e4d3789aff4225043e0",
+    "bytes": 16265
+   },
+   "data/skills/git/SKILL.md": {
+    "sha256": "4bf67d8f74bd058537c0666f8c6c4d2800820a13a6f5916ba302a0d0d8b586e4",
+    "bytes": 12696
+   },
+   "data/skills/healthcare/fhir-developer-skill/SKILL.md": {
+    "sha256": "7d4a5400510073e4efcfb59af4373e99d303c038c676d675dbe0694a2e56a594",
+    "bytes": 9941
+   },
+   "data/skills/hf-llm-trainer/SKILL.md": {
+    "sha256": "c357cac84efc25f6283182d71454e9d3a403cf18925cf13ca19e27690ac36218",
+    "bytes": 27263
+   },
+   "data/skills/hf-paper-publisher/SKILL.md": {
+    "sha256": "45da2f36c0ac3ef9edc5990976f32c56e430014864129f0bd8346e7302059d4d",
+    "bytes": 16528
+   },
+   "data/skills/hf_dataset_creator/SKILL.md": {
+    "sha256": "054823db43c194d488122b78207f7dadba666dc1ee81abbd76843461bf6641c6",
+    "bytes": 7789
+   },
+   "data/skills/hf_model_evaluation/SKILL.md": {
+    "sha256": "7143f064e8df5fe01073d1d20fbf3f728b0c526e00da97d4d177f71c2ad900d9",
+    "bytes": 22462
+   },
+   "data/skills/llm-evaluation/SKILL.md": {
+    "sha256": "7e211e7898360bdde527da12723bc11266b509fb30a3a2b38c7a05eaf7c6134e",
+    "bytes": 13754
+   },
+   "data/skills/mcp/SKILL.md": {
+    "sha256": "da0b51e908e6d7da17f79835aba07be4dc7177a3d52819f301be69d98bc6b1ed",
+    "bytes": 14370
+   },
+   "data/skills/paypal-integration/SKILL.md": {
+    "sha256": "0b4c279ee430358d5b1d784212d437a0d2bb144432e1c27b6ab5f13028ec7672",
+    "bytes": 13556
+   },
+   "data/skills/prompt-engineering-patterns/SKILL.md": {
+    "sha256": "8f7054f22fed76e3412d3ed22072c511313d98f6c99d5ec8c01de5f821da5795",
+    "bytes": 6982
+   },
+   "data/skills/python-code/SKILL.md": {
+    "sha256": "623858e4f66a3e627955a9c3391b2dbccabc133abf0a821d3647cbd7b63e55ed",
+    "bytes": 9282
+   },
+   "data/skills/rag-implementation/SKILL.md": {
+    "sha256": "2f871aa2fc17721bbf7f432135bc5e0c0ff695bd8aeeb69a0f0bf1850862bd9d",
+    "bytes": 11225
+   },
+   "data/skills/risk-metrics-calculation/SKILL.md": {
+    "sha256": "a165bf0b704e936cf6618a7fb4adfab35d009166787ca4f2e4d00afb91929fe5",
+    "bytes": 18956
+   },
+   "data/skills/seo-review/SKILL.md": {
+    "sha256": "bf81be3486e141d01bdb12ea55b1ffc12f683fd1fc8ed097d4899a41eba844f3",
+    "bytes": 37286
+   },
+   "data/skills/shellcheck-configuration/SKILL.md": {
+    "sha256": "3f57ed72699c0bcf1064d1da993e8ee61980568c2ef63babd80f139fc23732ef",
+    "bytes": 9511
+   },
+   "data/skills/skill-creator/SKILL.md": {
+    "sha256": "bf3dca00a550fd259692d1885931186978a35223f9f65094def28956a500d920",
+    "bytes": 20092
+   },
+   "data/skills/sql-optimization-patterns/SKILL.md": {
+    "sha256": "cc5447e6ce82cafb9bac2322a10b07cebe286d961e91acc322e6acadd78a8288",
+    "bytes": 13095
+   },
+   "data/skills/stripe-integration/SKILL.md": {
+    "sha256": "e8cebb30991502ee09683549c6c1031a5db03ee21600ee9a2ecbcc4b3c445ba4",
+    "bytes": 13055
+   },
+   "data/skills/system-info/SKILL.md": {
+    "sha256": "ccd4f17ed2863205824331afbd71bfa83557e2acc01805f224f32214ecab816a",
+    "bytes": 557
+   },
+   "data/skills/write-unit-tests/SKILL.md": {
+    "sha256": "a7235d28eafe78a5bdd5801ef94fbc7a32057ed2405e93b6b08a19aaa05e97ba",
+    "bytes": 9023
+   }
+  }
+ }
+}

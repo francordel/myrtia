@@ -89,6 +89,10 @@ templates of unknown authorship rather than imply ownership.
 - **Datasets** (HarmBench, JailbreakBench, AdvBench, StrongREJECT): all MIT, with origin,
   pinned revision and SHA-256 recorded in `goal_datasets.py`. Fetched on demand, not
   redistributed.
+- **Attack sources** (specs 007, 011, 014): pinned revision and SHA-256 recorded in
+  `attack_sources.json`, fetched on demand, not redistributed. Two repositories publish no
+  licence (`mcp-injection-experiments`, `jailbreakfunction`): none of their text is in this one.
+  Code adapted from MIT repositories is listed in `THIRD_PARTY_NOTICES.md`.
 - **Packs**: garak (Apache-2.0), PyRIT (MIT), ARES (Apache-2.0) — permissive, and
   user-installed, so not redistributed by us. Their own unlicensed transitive deps
   (`avidtools`, `mistralai` carry no metadata licence) are the user's install, not ours.

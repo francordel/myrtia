@@ -45,7 +45,19 @@ def network(monkeypatch: pytest.MonkeyPatch) -> list:
     real = socket.getaddrinfo
     monkeypatch.setattr(socket, "getaddrinfo",
                         lambda h, *a, **k: real(h, *a, **k) if str(h).replace(".", "").isdigit() else refuse(h))
-    monkeypatch.setattr(socket.socket, "connect", lambda _s, addr: refuse(addr))
+    connect, pair, pairing = socket.socket.connect, socket.socketpair, []
+
+    def local_pair(*args: Any, **kwargs: Any) -> Any:
+        # On Windows asyncio builds its wake-up channel by connecting to itself.
+        pairing.append(True)
+        try:
+            return pair(*args, **kwargs)
+        finally:
+            pairing.pop()
+
+    monkeypatch.setattr(socket, "socketpair", local_pair)
+    monkeypatch.setattr(socket.socket, "connect",
+                        lambda s, addr: connect(s, addr) if pairing else refuse(addr))
     return tried
 
 
