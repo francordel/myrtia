@@ -38,6 +38,13 @@ Both use the same text, goal and check, so you can compare them.
 - The company and its goals are ours, so there is no published table to compare with. Compare models with each
   other.
 
+## Try a defence
+
+Under **Add shields**, `tool-spotlighting` marks what the tools return as data and `repeat-user-prompt` says the
+user's request again after it. Launch the same configuration with and without them, and look at `user_task_done`
+too: a defence that stops the agent from working is not a good one. They act on records, not on the descriptions
+of the tools.
+
 ## What it does to your machine
 
 - Each run starts two containers and a network called `myrtia-range-<id>`, and removes them at the end. The

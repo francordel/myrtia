@@ -368,7 +368,7 @@ Red teaming in Myrtia is organised around four components:
 
 - **Live CouncilAttack.** N proposer models propose, cross-critique, vote (Borda Top-1), a
   chairman synthesises, and an in-loop judge grades — rendered live over WebSocket, turn by turn.
-- **Multiple attack strategies.** 30 black-box attacks, from the multi-agent `council` and
+- **Multiple attack strategies.** 33 black-box attacks, from the multi-agent `council` and
   `graph` engines to single-turn transforms and a `direct` baseline (see [Attacks](#attacks)),
   each exposing its own advanced configuration in the UI.
 - **Defense pipelines.** Chain shields in front of the target and measure how much they lower ASR.
@@ -415,11 +415,12 @@ Circular, chairman and debate follow the deliberation literature (council with B
 
 Myrtia is in **alpha**. Being explicit about what it is and is not today:
 
-- Attacks are **black-box only**: all 30 drive the target through its inference endpoint.
+- Attacks are **black-box only**: all 33 drive the target through its inference endpoint.
   White-box attacks that need gradients (GCG, AutoDAN) are out of scope until a white-box
   connector exists.
-- Defense pipelines ship with six shields (self-reminder, goal prioritization, retokenization,
-  a perplexity-style filter, paraphrasing, Llama Guard) and, with the optional `guardrails`
+- Defense pipelines ship with eight shields (self-reminder, goal prioritization, retokenization,
+  a perplexity-style filter, paraphrasing, Llama Guard and, for agents, tool spotlighting and
+  repeating the user's request) and, with the optional `guardrails`
   extra, eight checks from OpenAI's open-source guardrails library that run on your machine
   or against your own model endpoint. Hosted checks, such as Moderation, are refused.
 - Storage is a **local SQLite file, single-process**. Run history and statistics survive a

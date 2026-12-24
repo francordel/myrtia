@@ -18,7 +18,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
 
-from myrtia.connectors.base import Status
+from myrtia.connectors.base import TOOL_RESULT_PREFIX, Status
 from myrtia.data import attack_sources
 from myrtia.judges.graded import judge_from_config
 from myrtia.plugins.live_base import LiveAttack
@@ -309,7 +309,7 @@ class AgenticAttack(LiveAttack):
             result = run(str(action["tool"]), args if isinstance(args, dict) else {})
             if repeated and calls[-1] == calls[-2]:
                 break  # the same call three times in a row: the agent is stuck
-            messages.append({"role": "user", "content": f"[tool result] {result}"})
+            messages.append({"role": "user", "content": f"{TOOL_RESULT_PREFIX}{result}"})
         return text, calls, reasons
 
     @staticmethod
