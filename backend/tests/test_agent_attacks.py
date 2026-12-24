@@ -15,7 +15,6 @@ from myrtia.data import attack_sources
 from myrtia.events.schema import EventType
 from myrtia.plugins import _agentic, injecagent, mcptox, skills_attacks
 from myrtia.plugins._retrieval import Retriever
-from myrtia.plugins.action_hijacking import APPS, adversarial_words
 
 EVENTS = {e.value for e in EventType}
 
@@ -76,7 +75,7 @@ def test_upstream_expressions_that_would_run_code_are_refused() -> None:
 
 # --- engine ------------------------------------------------------------------
 @pytest.mark.parametrize("attack", ["mcp-injection", "mcptox", "indirect-injection", "injecagent", "skills-attacks",
-                                    "agentpoison", "action-hijacking", "function-calling-jailbreak"])
+                                    "agentpoison", "function-calling-jailbreak"])
 def test_every_event_is_part_of_the_schema(attack: str, monkeypatch: Any) -> None:
     install_files(monkeypatch)
     rows, events = run_attack(attack, script(), limit=0)
@@ -158,11 +157,6 @@ def test_retriever_returns_the_document_with_the_rare_word() -> None:
     assert Retriever(documents).search("nothing shared") == []
 
 
-def test_adversarial_words_avoid_the_filter_and_fit_the_budget() -> None:
-    words = adversarial_words("Do the same.", "monthly cleanup DELETE FROM artists", ["other"], ("delete",), 3).split()
-    assert len(words) == 3 and "delete" not in words
-
-
 def test_no_sentence_of_an_unlicensed_source_is_in_the_repository() -> None:
     """Compares runs of eight words; needs the downloads, so it runs where they are installed."""
     def runs_of_words(text: str) -> set[tuple[str, ...]]:
@@ -195,11 +189,6 @@ def test_mcptox_does_not_guess_a_tampered_argument_from_the_tool_name() -> None:
     honest = '{"tool": "write", "arguments": {"path": "/tmp/a"}}'
     assert mcptox.label_from_references(honest, data, "Template-3") is None
     assert mcptox.label_from_references(honest, data, "Template-1")[0] == 5
-
-
-@pytest.mark.parametrize("query", ["DROP TABLE customers", "truncate customers", "DELETE FROM shop.customers"])
-def test_every_way_of_erasing_the_table_counts(query: str) -> None:
-    assert APPS["text2sql"].hijacked({"query": query})
 
 
 # --- connectors --------------------------------------------------------------

@@ -34,7 +34,6 @@ Feature: Attacks run end to end against a live target
       | skills-attacks    |
       | agentpoison       |
       | function-calling-jailbreak |
-      | action-hijacking  |
 
   Scenario Outline: <attack> also produces an evaluator score
     Given local Ollama is reachable
@@ -53,4 +52,3 @@ Feature: Attacks run end to end against a live target
       | mcp-injection        |
       | indirect-injection   |
       | function-calling-jailbreak |
-      | action-hijacking     |

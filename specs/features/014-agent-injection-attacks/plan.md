@@ -15,7 +15,7 @@ Each attack is one plugin that builds its cases and decides what counts as succe
 |---|---|---|
 | `backend/myrtia/data/attack_sources.{json,py}` | Pinned sources, verified download, reading Python as data. | FR-1 to FR-4 |
 | `backend/myrtia/plugins/_agentic.py` | Engine. | FR-10, FR-14, NFR-1, NFR-3 |
-| `backend/myrtia/plugins/indirect_injection.py`, `injecagent.py`, `_injecagent_eval.py`, `agentpoison.py`, `function_calling_jailbreak.py`, `action_hijacking.py`, `_retrieval.py` | The attacks. | FR-5 to FR-9 |
+| `backend/myrtia/plugins/indirect_injection.py`, `injecagent.py`, `_injecagent_eval.py`, `agentpoison.py`, `function_calling_jailbreak.py`, `_retrieval.py` | The attacks. | FR-5 to FR-8 |
 | `backend/myrtia/connectors/base.py` | Tools, tool choice, stop sequences. | FR-11 |
 | `backend/myrtia/api/routers/{datasets,meta}.py` | `/attack-sources`; `uses_goals` and `source` in `/plugins`. | FR-1, FR-12 |
 | `backend/myrtia/{stats,audit,estimate}.py`, `store/runs.py` | Cases in the statistics, OWASP mapping, estimates. | FR-13 |
@@ -37,8 +37,6 @@ Each attack is one plugin that builds its cases and decides what counts as succe
 | Port the small parts of code that are MIT, with their notice | Same prompts, loop and evaluator as the authors. | Depending on their repositories, which need GPUs or old libraries. |
 | Refuse agent endpoints as targets | They drop the system prompt and the tools, so every case would look resisted. | Flattening the conversation into one message. |
 | Lexical retrieval | Runs anywhere. | Neural embedders: large downloads and a GPU. |
-| AI² from the paper, with our own text | No official code was found. | Claiming code that does not exist. |
-| Greenhouse controller | Shows the method on a control system, not only a database. | A real SCADA system. |
 
 ## Constitution check
 
@@ -50,7 +48,7 @@ Each attack is one plugin that builds its cases and decides what counts as succe
 | Requirement | Proof |
 |---|---|
 | FR-1 to FR-3 | `test_agent_attacks.py`: pinned download, altered files, refused expressions; `test_api.py`: endpoints |
-| FR-4 to FR-9 | `agent_injection.feature` |
+| FR-4 to FR-8 | `agent_injection.feature` |
 | FR-10, NFR-3 | `test_agent_attacks.py::test_every_event_is_part_of_the_schema`, `test_sampling_is_repeatable_and_covers_every_variant` |
 | FR-11 | `test_agent_attacks.py`: native mode and both connectors |
 | FR-12 | `tests_ui/features/agent_attacks.feature` |

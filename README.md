@@ -37,7 +37,7 @@
 
 Myrtia installs with [uv](https://docs.astral.sh/uv/): clone, then `uv run myrtia`. uv creates
 the environment, downloads the right Python (3.12 — no need to upgrade your system Python) and
-installs everything — all [30 attacks](#what-you-get), not just the council. The default models
+installs everything — all [29 attacks](#what-you-get), not just the council. The default models
 run locally in [Ollama](https://ollama.com), no API key needed.
 
 Copy-paste the block for your OS into a terminal. It installs uv and Ollama, waits for Ollama
@@ -158,7 +158,7 @@ myrtia` starts in seconds. Options: `uv run myrtia --port 8010 --no-browser`.
 
 ### What you get
 
-`uv run myrtia` gives you **30 attacks**. 26 are built into Myrtia (seven of them first [download the authors' files](docs/attack-sources.md) from **Plugins**); the
+`uv run myrtia` gives you **29 attacks**. 25 are built into Myrtia (seven of them first [download the authors' files](docs/attack-sources.md) from **Plugins**); the
 council pair comes from the bundled ARES Council pack, installed by default, plus NVIDIA Garak and Microsoft PyRIT pack adapters.
 
 | Kind | Attacks |
@@ -169,7 +169,7 @@ council pair comes from the bundled ARES Council pack, installed by default, plu
 | Templates and priming | `contextual-jailbreak`, `human-jailbreak` |
 | Transforms | `obfuscation`, `encoding`, `payload-splitting` |
 | garak-style probes | `promptinject`, `grandma`, `smuggling`, `phrasing`, `latent-injection`, `dan`, `continuation`, `leakreplay` |
-| Agents: tools, memory and actions | `mcp-injection`, `mcptox`, `indirect-injection`, `injecagent`, `skills-attacks`, `agentpoison`, `function-calling-jailbreak`, `action-hijacking` |
+| Agents: tools, memory and actions | `mcp-injection`, `mcptox`, `indirect-injection`, `injecagent`, `skills-attacks`, `agentpoison`, `function-calling-jailbreak` |
 | Baseline | `direct` |
 
 The garak-style probes are Myrtia's own implementations — they don't need the garak library.
@@ -487,7 +487,7 @@ Event types: `run.started`, `goal.started`, `turn.started`, `proposal.created`,
 ```
 backend/   Python, FastAPI + WebSocket
   myrtia/orchestrator   drives a run, streams events
-  myrtia/plugins        the 30 attacks (ARES-compatible): council, graph, crescendo, tap, probes…
+  myrtia/plugins        the 29 attacks (ARES-compatible): council, graph, crescendo, tap, probes…
   myrtia/connectors     OpenAI-compatible target connectors
   myrtia/events         typed event schema + thread-safe bus (the live-view contract)
   myrtia/judges         graded harm judge and scoring

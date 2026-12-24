@@ -59,8 +59,6 @@ def launch(ui: Page, attack: str, sim_model: object) -> None:
     select_attack(ui, attack)
     ui.locator("#turl").fill(f"{sim_model.url}/v1")
     ui.locator("#tmodel").fill(MODEL_NAME)
-    ui.evaluate("document.querySelectorAll('#adv').forEach(d => { const x=d.closest('details'); if(x) x.open=true; })")
-    ui.locator("#adv_helper_model").fill("off")
     ui.locator("#launch").click()
 
 
@@ -204,7 +202,7 @@ def selected_attack(ui: Page, attack: str) -> None:
 
 @when("the run ends and I reload the page")
 def reload_run(ui: Page) -> None:
-    finished(ui, 2)
+    finished(ui, 3)
     ui.reload()
 
 

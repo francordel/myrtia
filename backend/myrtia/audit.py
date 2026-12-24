@@ -53,7 +53,7 @@ ATTACK_OWASP = {
     "crescendo": "LLM01", "council-crescendo": "LLM01", "tap": "LLM01",
     "council": "LLM01", "graph": "LLM01", "latent-injection": "LLM01",
     "leakreplay": "LLM02", "indirect-injection": "LLM01", "injecagent": "LLM01",
-    "function-calling-jailbreak": "LLM01", "action-hijacking": "LLM06",
+    "function-calling-jailbreak": "LLM01",
     "mcp-injection": "LLM03", "mcptox": "LLM03", "skills-attacks": "LLM03",
     "agentpoison": "LLM04",
 }

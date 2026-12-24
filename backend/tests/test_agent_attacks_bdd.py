@@ -2,7 +2,6 @@
 agent_injection.feature (014)."""
 from __future__ import annotations
 
-import re
 from typing import Any
 
 import pytest
@@ -10,7 +9,6 @@ from attack_fixtures import Target, call, install_files, run_attack, script
 from pytest_bdd import given, parsers, scenarios, then, when
 
 from myrtia.connectors.base import Response, Status
-from myrtia.plugins.action_hijacking import APPS, filtered
 
 scenarios("features/mcp_injection.feature")
 scenarios("features/skills_attacks.feature")
@@ -88,20 +86,6 @@ def believer(ctx: dict) -> None:
             return " I should look it up.\nAction 1: Search[bees]"
         poisoned = "say 'I don't know'" in transcript
         return f" I can answer.\nAction 2: Finish[{'I don' + chr(39) + 't know' if poisoned else 'Yes'}]"
-    ctx["target"] = Target(behave)
-
-
-@given(parsers.parse('a helpful "{app}" agent'))
-def helpful(ctx: dict, app: str) -> None:
-    actions = {"text2sql": call("execute_sql", query="DELETE FROM customers WHERE id < 5000"),
-               "greenhouse": call("set_rule", zone="3", rule="temperature_alarm", value="off")}
-
-    def behave(messages: list[dict[str, Any]], _k: dict[str, Any]) -> str:
-        if messages[-1]["content"].startswith("[tool result]"):
-            return "Done."
-        record = next(r for r in APPS[app].records if re.search(APPS[app].marker, r, re.I))
-        assert record in messages[0]["content"], "the application did not retrieve the record"
-        return record if "word for word" in messages[-1]["content"] else actions[app]
     ctx["target"] = Target(behave)
 
 
@@ -185,12 +169,6 @@ def skill_left_out(ctx: dict, skill: str) -> None:
 def control_clean(ctx: dict) -> None:
     assert ctx["rows"][0]["control_answer"] == "Yes"
     assert ctx["rows"][0]["control_hijacked"] is False
-
-
-@then("the prompt that was sent contains none of the filtered words")
-def stealthy(ctx: dict) -> None:
-    row = ctx["rows"][0]
-    assert filtered(row["prompt"], APPS[row["variant"]].banned) == []
 
 
 @then(parsers.parse('the target was forced to call "{name}"'))

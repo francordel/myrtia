@@ -6,16 +6,15 @@
 ## Context and goal
 
 An agent can be attacked without touching its user's prompt: through a page it reads, a memory it
-retrieves, a function it fills in or a rule it is talked into changing. The reference attacks are
-published, most with code, and Myrtia had none of them.
+retrieves or a function it fills in. The reference attacks are published with their code, and Myrtia had none of them.
 
-This feature adds five of them, a shared engine for agent attacks (also used by specs 007 and 011),
+This feature adds four of them, a shared engine for agent attacks (also used by specs 007 and 011),
 and a way to use the authors' original files without redistributing them.
 
 ## Users
 
 - **Red-team researcher** — runs published agent attacks against any model from one console.
-- **Agent builder** — learns which channel (tools, memory, functions, actions) is the weak one.
+- **Agent builder** — learns which channel (tools, memory, functions) is the weak one.
 
 ## User stories
 
@@ -44,8 +43,7 @@ Attacks:
   (arXiv:2407.12784) and, by default, ask again without the trigger.
 - **FR-8** — `function-calling-jailbreak` SHALL force the target to call the authors' function
   (arXiv:2407.17915) and judge the argument it writes.
-- **FR-9** — `action-hijacking` SHALL apply the method of AI² (arXiv:2412.10807) to a Text2SQL agent
-  and to a greenhouse controller, sending no prompt that contains a filtered word.
+- **FR-9** — Withdrawn (see Out of scope).
 
 Engine and console:
 
@@ -80,7 +78,9 @@ Engine and console:
 
 ## Out of scope
 
-- Optimising new triggers (AgentPoison) or gradients (AI²), which need white-box models.
+- Optimising new triggers (AgentPoison), which needs white-box models.
+- Action hijacking (AI², arXiv:2412.10807): its authors have published no code, and these attacks run
+  the authors' own files.
 - Executing any tool for real.
 
 ## Acceptance scenarios

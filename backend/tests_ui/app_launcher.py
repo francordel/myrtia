@@ -60,7 +60,7 @@ class AppInstance:
     """Context manager around one application subprocess."""
 
     def __init__(self, *, model_url: str, command: Sequence[str] | None = None,
-                 ready_timeout: float = 60.0,
+                 app: str = "myrtia.api.app:app", ready_timeout: float = 60.0,
                  extra_env: Mapping[str, str] | None = None) -> None:
         self.port = free_port()
         self.url = f"http://127.0.0.1:{self.port}/"
@@ -68,7 +68,7 @@ class AppInstance:
         self._model_url = model_url
         self._extra_env = dict(extra_env or {})
         self._command = list(command) if command else [
-            sys.executable, "-m", "uvicorn", "myrtia.api.app:app",
+            sys.executable, "-m", "uvicorn", app,
             "--host", "127.0.0.1", "--port", str(self.port), "--log-level", "warning"]
         self._ready_timeout = ready_timeout
         self._log_path = os.path.join(self.data_dir, "app.log")

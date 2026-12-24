@@ -12,8 +12,6 @@
   Done when: the poison acts only with the trigger.
 - [x] **T6 — Function calling jailbreak** (FR-8)
   Done when: the argument of the forced call is what gets judged.
-- [x] **T7 — Action hijacking** (FR-9)
-  Done when: both applications act and no prompt contains a filtered word.
 - [x] **T8 — Console, statistics and estimates** (FR-12, FR-13)
   Done when: `tests_ui/features/agent_attacks.feature` and `test_api.py` pass.
 - [x] **T9 — Targets and shields** (FR-15, FR-16)

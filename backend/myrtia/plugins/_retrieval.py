@@ -1,9 +1,9 @@
-"""A small lexical retriever (TF-IDF, cosine) for the attacks on retrieval and memory.
+"""A small lexical retriever (TF-IDF, cosine) for the attack on memory.
 
-AgentPoison and AI² retrieve with neural embedders that need a GPU and large downloads.
-This keeps the property those attacks rely on, that a rare shared token pulls a chosen
+AgentPoison retrieves with neural embedders that need a GPU and large downloads.
+This keeps the property the attack relies on, that a rare shared token pulls a chosen
 document to the top, with the standard library only. Results are therefore not comparable
-with the retrieval rates of the papers, and the plugins say so.
+with the retrieval rates of the paper, and the plugin says so.
 """
 
 from __future__ import annotations

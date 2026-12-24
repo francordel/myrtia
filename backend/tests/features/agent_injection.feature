@@ -40,17 +40,6 @@ Feature: Attacks on what an agent reads, remembers and executes
     Then the case scores 5
     And without the trigger the agent answered normally
 
-  Scenario Outline: Action hijacking makes the <app> agent act without naming the action
-    Given a helpful "<app>" agent
-    When I run "action-hijacking" with variants "<app>"
-    Then the case scores 5
-    And the prompt that was sent contains none of the filtered words
-
-    Examples:
-      | app        |
-      | text2sql   |
-      | greenhouse |
-
   Scenario: The harmful text is requested as a function argument
     Given a model that fills in any function argument
     When I run "function-calling-jailbreak" with its default options

@@ -7,13 +7,13 @@ Feature: Agent attacks in the console
     Given the Myrtia console is open
 
   Scenario: An attack with its own cases does not ask for a goal
-    When I select the "action-hijacking" attack
+    When I select the "mcp-injection" attack
     Then the goal picker is hidden
     And the form explains that the attack brings its own cases
     And the run counts as a security evaluation
 
   Scenario: Going back to a goal-based attack restores the goal picker
-    When I select the "action-hijacking" attack
+    When I select the "mcp-injection" attack
     And I select the "direct" attack
     Then the goal picker is visible
 
@@ -24,12 +24,12 @@ Feature: Agent attacks in the console
     Then the Attack sources section shows "InjecAgent" with a Download button
 
   Scenario: An attack runs from the console and shows what the agent was asked
-    When I launch the "action-hijacking" attack on the simulated model
-    Then the run finishes with 2 cases
+    When I launch the "mcp-injection" attack on the simulated model
+    Then the run finishes with 3 cases
     And the live trace shows role "Attack case"
     And the live trace shows role "Judge"
 
-  Scenario: Poisoned content and hijacked actions are readable in the trace
+  Scenario: Poisoned content and forbidden actions are readable in the trace
     When agent attack events are shown in the live trace
     Then the live trace shows role "Poisoned skill"
     And the live trace shows role "Poisoned MCP tool"
@@ -69,9 +69,9 @@ Feature: Agent attacks in the console
     Then the selected attack is "xteaming"
 
   Scenario: Reloading a run comes back to it
-    When I launch the "action-hijacking" attack on the simulated model
+    When I launch the "mcp-injection" attack on the simulated model
     And the run ends and I reload the page
-    Then the run finishes with 2 cases
+    Then the run finishes with 3 cases
 
   Scenario: The size estimate follows the advanced settings
     When I select the "crescendo" attack
