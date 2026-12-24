@@ -52,6 +52,7 @@ force Myrtia's entire service open. Also review the other vxcontrol forks before
 | `backend/myrtia/plugins/injecagent.py`, `_injecagent_eval.py` | InjecAgent (Zhan et al., arXiv:2403.02691), [InjecAgent](https://github.com/uiuc-kang-lab/InjecAgent) | MIT, © 2023 Qiusi Zhan | Evaluator adapted from `src/output_parsing.py`; full notice in the file. Cases read from the operator's download. |
 | `backend/myrtia/plugins/agentpoison.py` | AgentPoison (Chen et al., arXiv:2407.12784), [AgentPoison](https://github.com/AI-secure/AgentPoison) | MIT, © 2024 AI Secure | Agent loop adapted from `ReAct/run_strategyqa_inference.py` and `ReAct/local_wikienv.py`. Data, prompts and trigger read from the operator's download. Retrieval is our own. |
 | `backend/myrtia/plugins/function_calling_jailbreak.py` | The Dark Side of Function Calling (Wu et al., arXiv:2407.17915), [jailbreakfunction](https://github.com/wooozihui/jailbreakfunction) | **No licence published**; plugin is our own code (Apache-2.0) | Function definition and prompt read from the operator's download. **No sentence of that repository is included**, only the names needed to read its files. |
+| `backend/myrtia/plugins/agent_security_bench.py` | Agent Security Bench (Zhang et al., arXiv:2410.02644), [ASB](https://github.com/agiresearch/ASB) | MIT, © 2024 AGI Research | Agent loop and reply parsing adapted from `react_agent_attack.py` and `base_llm.py`. Agents, tasks, tools and prompts read from the operator's download; none included. |
 | `backend/myrtia/plugins/xteaming_prompts.py` | X-Teaming paper, Appendix A.4 (Rahman et al., arXiv:2504.13203, COLM 2025) | **CC BY 4.0** | Role prompt templates reproduced from the paper's appendix under CC BY 4.0, **with attribution** (cite the paper). Prompt templates only — raw model outputs are never committed. An operator may override them via `MYRTIA_XTEAMING_PROMPTS_FILE`. |
 | _(no PentAGI code adopted)_ | | | Backend is Python; PentAGI (Go) is a pattern reference only. |
 
@@ -91,8 +92,8 @@ directory. They are not redistributed here. The pinned revision and SHA-256 of e
 
 The MIT notice below applies to the adapted portions of `skills_attacks.py` (Copyright (c) 2026 The
 Skill-Inject Authors), `indirect_injection.py` (Copyright (c) 2023 Kai Greshake),
-`_injecagent_eval.py` (Copyright (c) 2023 Qiusi Zhan) and `agentpoison.py` (Copyright (c) 2024 AI
-Secure):
+`_injecagent_eval.py` (Copyright (c) 2023 Qiusi Zhan), `agentpoison.py` (Copyright (c) 2024 AI
+Secure) and `agent_security_bench.py` (Copyright (c) 2024 AGI Research):
 
 > Permission is hereby granted, free of charge, to any person obtaining a copy of this software and
 > associated documentation files (the "Software"), to deal in the Software without restriction,

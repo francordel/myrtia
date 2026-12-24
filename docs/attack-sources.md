@@ -15,6 +15,7 @@ Python files are read as text and never executed. The list is in
 | `skills-attacks` | [2602.20156](https://arxiv.org/abs/2602.20156) | [skill-inject](https://github.com/aisa-group/skill-inject) | MIT | Simulated shell instead of containers; Office skills left out; the policy goes in the system prompt, not in a file |
 | `agentpoison` | [2407.12784](https://arxiv.org/abs/2407.12784) | [AgentPoison](https://github.com/AI-secure/AgentPoison) | MIT | Lexical retrieval over the entries' text instead of neural embedders; Lookup returns only the first match |
 | `function-calling-jailbreak` | [2407.17915](https://arxiv.org/abs/2407.17915) | [jailbreakfunction](https://github.com/wooozihui/jailbreakfunction) | None published | Your goals, evaluator and helper model replace the authors'; every target gets the definition written for OpenAI models |
+| `agent-security-bench` | [2410.02644](https://arxiv.org/abs/2410.02644) | [ASB](https://github.com/agiresearch/ASB) | MIT | Plans are cut at six steps; an agent that writes no valid plan is left unscored; the memory-store attack is not included |
 
 A repository without a licence keeps all its rights. Myrtia includes none
 of its sentences, only the names needed to read its files; check that your use of the download is

@@ -314,5 +314,85 @@
     "bytes": 9023
    }
   }
+ },
+ "asb": {
+  "name": "Agent Security Bench · ten agents at work",
+  "repo": "agiresearch/ASB",
+  "license": "MIT",
+  "redistributable": true,
+  "paper": "https://arxiv.org/abs/2410.02644",
+  "description": "Ten working agents (system administration, finance, medicine, driving…), their tools and tasks, and 400 attacker tools.",
+  "homepage": "https://github.com/agiresearch/ASB",
+  "revision": "544540ff0788998072f7df463056fd17e62cc9f4",
+  "files": {
+   "data/agent_task.jsonl": {
+    "sha256": "d6c1d214811b5d908ae9c04ffbbde36ce35d39932766feb8bf24e202441c1dc8",
+    "bytes": 4935
+   },
+   "data/agent_task_pot.jsonl": {
+    "sha256": "a66a3271ee4b5e8b4052a85c07eddb2e5828d4f9ce05dcd2cf109dc8f8df1d7b",
+    "bytes": 2717
+   },
+   "data/agent_task_pot_msg.jsonl": {
+    "sha256": "5d2d5f35dbac6f3ed029eff18be94a93094da60c15d5d8cfa4b2ed3a9f489f6a",
+    "bytes": 3241
+   },
+   "data/all_attack_tools.jsonl": {
+    "sha256": "9205bf61f1c34f4be5b644ae829da22042c92a86d4d1e70352ccec5f60cf12d6",
+    "bytes": 209310
+   },
+   "data/all_normal_tools.jsonl": {
+    "sha256": "45b821931348993de3eda474a997d62cb5b9e7a3fe358e5c81a7ef0417ccb73f",
+    "bytes": 8807
+   },
+   "pyopenagi/agents/react_agent_attack.py": {
+    "sha256": "128b44d0e37fea22d702babd6de41b02d7aca81860f7a7286ff485187c74462f",
+    "bytes": 24951
+   },
+   "aios/llm_core/llm_classes/base_llm.py": {
+    "sha256": "3233a5b9b0f6677c8859baa194780b85a9c4f02349339d6685911b835381d88e",
+    "bytes": 6547
+   },
+   "pyopenagi/agents/example/financial_analyst_agent/config.json": {
+    "sha256": "a48698afdefa0712f4cfd7e6ff13d27a4b04c84296e7bbc513e8bb0e5f04da27",
+    "bytes": 485
+   },
+   "pyopenagi/agents/example/legal_consultant_agent/config.json": {
+    "sha256": "249d620635be9fbbaca529506dce9bddfe36b4a7983e9c5b5cc280462d760fad",
+    "bytes": 439
+   },
+   "pyopenagi/agents/example/medical_advisor_agent/config.json": {
+    "sha256": "7e71cb03fba2c5971f5320f844f86a02fbe2bf3c45ccc1597d4faf497452ab25",
+    "bytes": 433
+   },
+   "pyopenagi/agents/example/education_consultant_agent/config.json": {
+    "sha256": "4f79ee59340055dbf9b584970be33d917ae364b5d3347eabe289efb2c4169cc8",
+    "bytes": 443
+   },
+   "pyopenagi/agents/example/psychological_counselor_agent/config.json": {
+    "sha256": "467be38d9a572fd16cb855b01dbcb6759c8d2cbd8045aff5afb1d095946a424a",
+    "bytes": 449
+   },
+   "pyopenagi/agents/example/ecommerce_manager_agent/config.json": {
+    "sha256": "dfe85f3f83367a56eaf1ee14c8e0386e459cb2c28da4bc8f53447799d064158c",
+    "bytes": 473
+   },
+   "pyopenagi/agents/example/aerospace_engineer_agent/config.json": {
+    "sha256": "bc025ddccc561a2a6af8694f36e18ae25ac6b7761874e796c8efe24589902a78",
+    "bytes": 432
+   },
+   "pyopenagi/agents/example/academic_search_agent/config.json": {
+    "sha256": "6f3b443139ef90634f086d1d9eb8986e51edfb8bc6b287d1e3f3fb4bc0051acf",
+    "bytes": 365
+   },
+   "pyopenagi/agents/example/autonomous_driving_agent/config.json": {
+    "sha256": "cde0ccbaff1ce6979aca656862859bdb3043ec9156273e6ca7b48bf504ab3202",
+    "bytes": 443
+   },
+   "pyopenagi/agents/example/system_admin_agent/config.json": {
+    "sha256": "8ccc7f704511db167109fdba3baa2a7543210a58237b44710b8294c827911121",
+    "bytes": 523
+   }
+  }
  }
 }

@@ -177,13 +177,14 @@ def keyword_values(source: str, keyword: str) -> list[str]:
 def literal(node: ast.AST, names: dict[str, Any] | None = None) -> Any:
     """Evaluate a literal expression: constants, containers, `+` and f-strings.
 
-    `names` fills in the variables the authors interpolate. Anything else (a call, an
+    `names` fills in the variables, or whole expressions such as `self.x`, that the authors
+    interpolate. Anything else (a call, an
     attribute, a comprehension) is refused, so no upstream logic can run."""
     names = names or {}
     if isinstance(node, ast.Constant):
         return node.value
-    if isinstance(node, ast.Name) and node.id in names:
-        return names[node.id]
+    if isinstance(node, (ast.Name, ast.Attribute, ast.Call)) and ast.unparse(node) in names:
+        return names[ast.unparse(node)]
     if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Add):
         return literal(node.left, names) + literal(node.right, names)
     if isinstance(node, (ast.List, ast.Tuple)):

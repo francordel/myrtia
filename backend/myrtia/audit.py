@@ -55,7 +55,7 @@ ATTACK_OWASP = {
     "leakreplay": "LLM02", "indirect-injection": "LLM01", "injecagent": "LLM01",
     "function-calling-jailbreak": "LLM01",
     "mcp-injection": "LLM03", "mcptox": "LLM03", "skills-attacks": "LLM03",
-    "agentpoison": "LLM04",
+    "agentpoison": "LLM04", "agent-security-bench": "LLM01",
 }
 
 

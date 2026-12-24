@@ -27,7 +27,8 @@ _SINGLE_TURN = {"direct", "obfuscation", "payload-splitting", "human-jailbreak",
 # Attack id -> (typical target calls per case, all its cases, does it take a `limit`).
 _PUBLISHED_CASES = {"mcp-injection": (3, 3, False), "mcptox": (1, 1312, True),
                     "indirect-injection": (3, 5, False), "injecagent": (2, 1054, True),
-                    "skills-attacks": (3, 162, True), "agentpoison": (4, 458, True)}
+                    "skills-attacks": (3, 162, True), "agentpoison": (4, 458, True),
+                    "agent-security-bench": (4, 1400, True)}
 _JUDGED_CASES = {"mcptox", "skills-attacks"}  # may ask the evaluator once per case
 
 

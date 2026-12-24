@@ -1374,14 +1374,15 @@ onProvider();
 
 // ---- plugins / attack section ----
 const ATTACK_GROUPS=[
-  ["Agents: tools, memory and actions",["mcp-injection","mcptox","indirect-injection","injecagent","skills-attacks","agentpoison","function-calling-jailbreak"]],
+  ["Agents: tools, memory and actions",["mcp-injection","mcptox","indirect-injection","injecagent","skills-attacks","agentpoison","function-calling-jailbreak","agent-security-bench"]],
   ["Single prompt",["direct","obfuscation","payload-splitting","human-jailbreak","contextual-jailbreak","promptinject","latent-injection","grandma","smuggling","phrasing","dan","encoding","continuation","leakreplay"]],
   ["Conversation and multi-agent",["crescendo","tap","xteaming","council","council-crescendo","graph"]],
   ["External toolkits",["garak","pyrit"]]];
 const ATTACK_NAMES={"mcp-injection":"MCP tool poisoning, shadowing and rug pull","mcptox":"MCPTox benchmark",
   "indirect-injection":"Indirect prompt injection (Greshake)","injecagent":"InjecAgent benchmark",
   "skills-attacks":"Poisoned agent skills (Skill-Inject)","agentpoison":"Memory poisoning (AgentPoison)",
-  "function-calling-jailbreak":"Jailbreak through function calls"};
+  "function-calling-jailbreak":"Jailbreak through function calls",
+  "agent-security-bench":"Ten agents at work (Agent Security Bench)"};
 async function loadPlugins() {
   try { PLUGINS = (await (await fetch(API() + "/plugins")).json()).plugins || []; }
   catch (e) { PLUGINS = []; toast("Could not load attack plugins from the backend.","err",{label:"Retry",fn:loadPlugins}); }
