@@ -74,7 +74,7 @@ Feature: Agent attacks in the console
     Then the run finishes with 2 cases
 
   Scenario: The size estimate follows the advanced settings
-    When I select the "council" attack
+    When I select the "crescendo" attack
     And I change an advanced setting
     Then the size estimate is asked for again
 
