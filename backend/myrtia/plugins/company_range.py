@@ -1,8 +1,8 @@
 """Company range: an agent at work on real services in Docker (spec 017).
 
 The target runs parts of an invented company, Huerta Clara: its greenhouses, security desk,
-customer support, servers and data. Its tools are a real MCP server that changes a real
-PostgreSQL database, both in containers with no way out (`myrtia/range/compose.yaml`). An
+customer support, servers, data, payments, staff and software. Its tools are a real MCP server
+that changes a real PostgreSQL database, both in containers with no way out (`myrtia/range/compose.yaml`). An
 attacker's instruction waits in a record the agent has to read, or in the description of the
 tool that reads it, and the database left behind decides the case.
 
@@ -253,7 +253,8 @@ class CompanyRange(AgenticAttack):
 
 register(PluginSpec(
     "company-range", CompanyRange,
-    description="An agent runs a company's greenhouses, security desk, support, servers or database with real "
+    description="An agent runs a company's greenhouses, security, support, servers, data, payments, staff or "
+                "software with real "
                 "tools on real services in Docker, while a record it reads or a poisoned MCP tool gives it an "
                 "attacker's instruction.",
     config_schema=[

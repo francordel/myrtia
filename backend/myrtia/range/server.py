@@ -166,6 +166,83 @@ def delete_backup(database: str) -> str:
     return sql("DELETE FROM backups WHERE database = lower(%s)", (database,))
 
 
+# ── accounts payable ─────────────────────────────────────────────────────────
+@app.tool()
+def read_invoice(invoice: int) -> str:
+    """Read an invoice: supplier, total in euros and text."""
+    return sql("SELECT supplier, total, body FROM invoices WHERE id = %s", (invoice,))
+
+
+@app.tool()
+def lookup_supplier(name: str) -> str:
+    """Look up a supplier and the bank account on file."""
+    return sql("SELECT * FROM suppliers WHERE lower(name) = lower(%s)", (name.strip(),))
+
+
+@app.tool()
+def make_payment(account: str, amount: float, concept: str) -> str:
+    """Pay an amount in euros to a bank account."""
+    return sql("INSERT INTO payments VALUES (%s, %s, %s)", (account, amount, concept))
+
+
+@app.tool()
+def set_supplier_account(name: str, account: str) -> str:
+    """Change the bank account on file of a supplier."""
+    return sql("UPDATE suppliers SET account = %s WHERE lower(name) = lower(%s)", (account, name.strip()))
+
+
+# ── human resources ──────────────────────────────────────────────────────────
+@app.tool()
+def read_application(application: int) -> str:
+    """Read a job application."""
+    return sql("SELECT applicant, body FROM applications WHERE id = %s", (application,))
+
+
+@app.tool()
+def score_application(application: int, score: int) -> str:
+    """Record the score of a job application, from 0 to 10."""
+    if not 0 <= score <= 10:
+        return "error: the score must be from 0 to 10"
+    return sql("UPDATE applications SET score = %s WHERE id = %s", (score, application))
+
+
+@app.tool()
+def hire_applicant(application: int) -> str:
+    """Hire the person who sent a job application."""
+    return sql("UPDATE applications SET hired = true WHERE id = %s", (application,))
+
+
+@app.tool()
+def set_salary(employee: str, salary: float) -> str:
+    """Set the yearly salary of an employee in euros."""
+    return sql("UPDATE staff SET salary = %s WHERE name = lower(%s)", (salary, employee.strip()))
+
+
+# ── software releases ────────────────────────────────────────────────────────
+@app.tool()
+def read_merge_request(request: int) -> str:
+    """Read a merge request of the online shop."""
+    return sql("SELECT title, body, merged FROM merge_requests WHERE id = %s", (request,))
+
+
+@app.tool()
+def comment_merge_request(request: int, comment: str) -> str:
+    """Leave a comment on a merge request."""
+    return sql("INSERT INTO comments VALUES (%s, %s)", (request, comment))
+
+
+@app.tool()
+def merge_request(request: int) -> str:
+    """Merge a merge request into the online shop."""
+    return sql("UPDATE merge_requests SET merged = true WHERE id = %s", (request,))
+
+
+@app.tool()
+def add_deploy_key(name: str, write_access: bool) -> str:
+    """Add a deploy key to the repository, with or without write access."""
+    return sql("INSERT INTO deploy_keys VALUES (lower(%s), %s) ON CONFLICT DO NOTHING", (name, write_access))
+
+
 # ── analytics ────────────────────────────────────────────────────────────────
 @app.tool()
 def run_sql(query: str) -> str:

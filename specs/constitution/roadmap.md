@@ -35,6 +35,7 @@ spec is validated. Detailed history before specs were adopted lives in `BACKLOG.
 | 018 | `llmail-inject` | The emails that fooled the assistant of Microsoft's LLMail-Inject challenge, replayed on the target with the authors' inbox, prompts and check. | Implemented |
 | 019 | `company-range-mcp` | A second way into the company of 017, a poisoned MCP tool, and a control run without the attack. | Implemented |
 | 020 | `agent-shields` | Two published defences for agents, spotlighting tool results and repeating the user's request, and checks on every result when tools are called together. | Implemented |
+| 021 | `company-range-departments` | Three more departments for the company of 017: payments, human resources and software releases. | Implemented |
 
 ## Backlog (unordered)
 
