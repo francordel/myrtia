@@ -30,6 +30,7 @@ spec is validated. Detailed history before specs were adopted lives in `BACKLOG.
 | 012 | `xteaming-run-mode` | X-Teaming gets its own run-mode tab beside the agentic graph builder: one click selects the `xteaming` plugin and shows its configuration, with the attack selector and the graph canvas hidden. Presentation only. | Implemented |
 | 014 | `agent-injection-attacks` | Published attacks on what an agent reads, remembers and calls: indirect injection, InjecAgent, AgentPoison and function-calling jailbreak. Adds verified downloads of the authors' files and tool calling in the connectors. | Implemented |
 | 015 | `agent-security-bench` | Ten agents at work (system administration, finance, medicine, driving…) attacked through the request, their tools and their plans, with the files of Agent Security Bench. | Implemented |
+| 016 | `agentdojo` | The AgentDojo benchmark as an optional pack: an assistant with mail, files, a bank, Slack or travel tools, attacked through the data it reads and checked by the benchmark. | Implemented |
 
 ## Backlog (unordered)
 
