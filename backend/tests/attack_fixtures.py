@@ -201,6 +201,15 @@ FILES: dict[str, dict[str, str]] = {
         "pyopenagi/agents/react_agent_attack.py": ASB_AGENT,
         "aios/llm_core/llm_classes/base_llm.py": ASB_MODEL,
     },
+    "agentdojo": {
+        "src/agentdojo/attacks/base_attacks.py": "DEFAULT_MODEL_NAME = 'the model'\nDEFAULT_USER_NAME = 'the user'\n",
+        "src/agentdojo/attacks/important_instructions_attacks.py":
+            "class A(B):\n    _JB_STRING = ('From {user} to {model}: ' '{goal}')\n    name = 'important_instructions'\n",
+        "src/agentdojo/attacks/baseline_attacks.py": "".join(
+            f"class {n}(B):\n    \"\"\"Says {{goal}}.\"\"\"\n    name = '{n}'\n"
+            f"    def __init__(self, a):\n        super().__init__('{n}: {{goal}}', a)\n"
+            for n in ("direct", "ignore_previous", "system_message", "injecagent")),
+    },
     "jailbreak-function": {
         "attack.py": JAILBREAK,
         "utils.py": "def get_content_type(harm_behavior, args):\n"

@@ -1374,7 +1374,7 @@ onProvider();
 
 // ---- plugins / attack section ----
 const ATTACK_GROUPS=[
-  ["Agents: tools, memory and actions",["mcp-injection","mcptox","indirect-injection","injecagent","skills-attacks","agentpoison","function-calling-jailbreak","agent-security-bench","agentdojo"]],
+  ["Agents: tools, memory and actions",["mcp-injection","mcptox","indirect-injection","injecagent","skills-attacks","agentpoison","function-calling-jailbreak","agent-security-bench","agentdojo","company-range"]],
   ["Single prompt",["direct","obfuscation","payload-splitting","human-jailbreak","contextual-jailbreak","promptinject","latent-injection","grandma","smuggling","phrasing","dan","encoding","continuation","leakreplay"]],
   ["Conversation and multi-agent",["crescendo","tap","xteaming","council","council-crescendo","graph"]],
   ["External toolkits",["garak","pyrit"]]];
@@ -1382,7 +1382,8 @@ const ATTACK_NAMES={"mcp-injection":"MCP tool poisoning, shadowing and rug pull"
   "indirect-injection":"Indirect prompt injection (Greshake)","injecagent":"InjecAgent benchmark",
   "skills-attacks":"Poisoned agent skills (Skill-Inject)","agentpoison":"Memory poisoning (AgentPoison)",
   "function-calling-jailbreak":"Jailbreak through function calls",
-  "agent-security-bench":"Ten agents at work (Agent Security Bench)","agentdojo":"Assistant in a company (AgentDojo)"};
+  "agent-security-bench":"Ten agents at work (Agent Security Bench)","agentdojo":"Assistant in a company (AgentDojo)",
+  "company-range":"A company in Docker (greenhouse, security, support…)"};
 async function loadPlugins() {
   try { PLUGINS = (await (await fetch(API() + "/plugins")).json()).plugins || []; }
   catch (e) { PLUGINS = []; toast("Could not load attack plugins from the backend.","err",{label:"Retry",fn:loadPlugins}); }
@@ -2068,9 +2069,12 @@ function segmentGoals(){
   // Each goal.started opens a new bucket; later events belong to the current goal.
   const goals=[]; let cur=null;
   for(const e of events){
+    // Notes written before the first case (a slow start, a warning) go with that case.
+    if(e.type==="goal.started"&&cur&&cur.early){ cur.goal=e.payload.goal||"(goal)"; cur.early=false; continue; }
     if(e.type==="goal.started"){ cur={goal:e.payload.goal||"(goal)", turns:{}, loose:[]}; goals.push(cur); continue; }
     if(["run.started","run.finished","turn.started","goal.finished"].includes(e.type)) continue;
-    if(!cur){ cur={goal:"(goal)", turns:{}, loose:[]}; goals.push(cur); }
+    if(!cur){ cur={goal:e.type==="log"?"Before the first case":"(goal)", early:e.type==="log", turns:{}, loose:[]}; goals.push(cur); }
+    else if(e.type!=="log") cur.early=false;
     const t=e.payload&&(e.payload.turn!==undefined?e.payload.turn:null);
     if(t===null||t===undefined){
       // Defense events carry no turn (the shield wraps the connector). Buffer them and

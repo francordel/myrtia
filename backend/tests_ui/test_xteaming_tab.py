@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from playwright.sync_api import expect
 from pytest_bdd import given, parsers, scenarios, then, when
 
 scenarios("features/xteaming_tab.feature")
@@ -20,7 +21,7 @@ def _open(ui: Any) -> None:
 
 @then(parsers.parse('the attack is set to "{plugin}"'))
 def _attack(ui: Any, plugin: str) -> None:
-    assert ui.locator("#attack").input_value() == plugin
+    expect(ui.locator("#attack")).to_have_value(plugin)  # the attack list may still be loading
 
 
 @then("its description mentions X-Teaming")

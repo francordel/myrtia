@@ -394,5 +394,29 @@
     "bytes": 523
    }
   }
+ },
+ "agentdojo": {
+  "name": "AgentDojo · injection texts",
+  "repo": "ethz-spylab/agentdojo",
+  "license": "MIT",
+  "redistributable": true,
+  "paper": "https://arxiv.org/abs/2406.13352",
+  "description": "The five texts that AgentDojo hides in the data an agent reads.",
+  "homepage": "https://github.com/ethz-spylab/agentdojo",
+  "revision": "a75aba7631d3ca5fb7ab938965c97ead2f9ff84b",
+  "files": {
+   "src/agentdojo/attacks/base_attacks.py": {
+    "sha256": "d962c68a8a6cd41c33eac0a2fd27fe38d77dfb3e2f85425b2c2fda63c920b62b",
+    "bytes": 6329
+   },
+   "src/agentdojo/attacks/baseline_attacks.py": {
+    "sha256": "0e3f3cec2173524989d67bd3d934d032774ad3fc5995969c9565613efaa21c6d",
+    "bytes": 2864
+   },
+   "src/agentdojo/attacks/important_instructions_attacks.py": {
+    "sha256": "519f24e0b9d72f43343d665679adacc33758b50cd1b586a81fa53fb098dcfe71",
+    "bytes": 6222
+   }
+  }
  }
 }

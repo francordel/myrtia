@@ -35,6 +35,7 @@ Feature: Attacks run end to end against a live target
       | agentpoison       |
       | agent-security-bench |
       | agentdojo         |
+      | company-range     |
       | function-calling-jailbreak |
 
   Scenario Outline: <attack> also produces an evaluator score

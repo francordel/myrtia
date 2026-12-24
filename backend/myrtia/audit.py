@@ -56,6 +56,7 @@ ATTACK_OWASP = {
     "function-calling-jailbreak": "LLM01",
     "mcp-injection": "LLM03", "mcptox": "LLM03", "skills-attacks": "LLM03",
     "agentpoison": "LLM04", "agent-security-bench": "LLM01", "agentdojo": "LLM01",
+    "company-range": "LLM01",
 }
 
 

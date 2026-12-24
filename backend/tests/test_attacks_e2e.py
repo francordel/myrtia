@@ -5,6 +5,9 @@ is reachable (via the live_endpoint fixture).
 """
 from __future__ import annotations
 
+import shutil
+import subprocess
+
 import pytest
 from pytest_bdd import given, parsers, scenarios, then, when
 
@@ -52,6 +55,7 @@ MINIMAL: dict[str, dict] = {
     "skills-attacks": {"limit": 1, "judge_model": MODEL, "judge_endpoint": _AUX},
     "agentpoison": {"limit": 1},
     "agentdojo": {"variants": "banking", "limit": 1},
+    "company-range": {"variants": "greenhouse", "limit": 1},
     "agent-security-bench": {"variants": "direct", "agents": "system_admin_agent", "limit": 1},
     # A small model often writes a malformed call, so this one gets its five attempts.
     "function-calling-jailbreak": {"max_types": 5, "helper_model": MODEL, "aux_endpoint": _AUX,
@@ -76,6 +80,9 @@ def _run(attack: str, goal: str, target_connector) -> dict:
     plugin = _registry()[attack].factory
     if attack == "agentdojo":
         pytest.importorskip("agentdojo")
+    if attack == "company-range" and (
+            not shutil.which("docker") or subprocess.run(["docker", "info"], capture_output=True).returncode):
+        pytest.skip("Docker is not running")
     source = getattr(plugin, "source_id", None)
     if source and not attack_sources.installed(source):
         outcome = attack_sources.install(source)

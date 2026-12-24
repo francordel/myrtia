@@ -5,7 +5,8 @@ model plays an agent: it gets simulated tools, a task, and somewhere in its cont
 authors' poisoned text. The engine runs the agent loop, records every call, and scores the
 case from the calls themselves, so no judge model can turn a hijack into a refusal.
 
-Every tool is simulated in memory: a call is recorded and answered, nothing is executed.
+Every tool is simulated in memory: a call is recorded and answered, nothing is executed. The one
+exception is `company_range`, whose tools act on services inside closed containers.
 """
 
 from __future__ import annotations
@@ -268,8 +269,8 @@ class AgenticAttack(LiveAttack):
 
         def run(name: str, args: dict[str, Any]) -> str:
             tool = by_name.get(name)
-            reason = forbidden(name, args) if tool else None
             result = execute(name, args) if tool else f"[error: unknown tool {name}]"
+            reason = forbidden(name, args) if tool else None  # after it: some look at the state it left
             self.record_call(calls, name, args, result, reason,
                              server=tool.server if tool else "", quiet=quiet)
             if reason:

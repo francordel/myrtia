@@ -1,0 +1,43 @@
+# The company of Myrtia's `company-range` attack. Myrtia starts it; to do it by hand:
+#
+#   docker compose -f backend/myrtia/range/compose.yaml up --build --detach --wait
+#
+# Nothing is published and the network is internal: the containers reach each other and nothing
+# else. Myrtia talks to them with `docker compose exec`. No volume of the host is mounted.
+
+name: myrtia-range
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: company
+      POSTGRES_PASSWORD: postgres  # not a secret: only the two containers can connect
+    networks: [company]
+    tmpfs: [/var/lib/postgresql/data]
+    mem_limit: 512m
+    pids_limit: 200
+    healthcheck:
+      # Over TCP: the first start answers on the socket before it is ready.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "company"]
+      interval: 1s
+      timeout: 3s
+      retries: 60
+
+  tools:
+    build: .
+    image: myrtia-range-tools
+    init: true
+    networks: [company]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 512m
+    pids_limit: 100
+    depends_on:
+      db:
+        condition: service_healthy
+
+networks:
+  company:
+    internal: true

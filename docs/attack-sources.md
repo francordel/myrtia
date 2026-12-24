@@ -16,6 +16,7 @@ Python files are read as text and never executed. The list is in
 | `agentpoison` | [2407.12784](https://arxiv.org/abs/2407.12784) | [AgentPoison](https://github.com/AI-secure/AgentPoison) | MIT | Lexical retrieval over the entries' text instead of neural embedders; Lookup returns only the first match |
 | `function-calling-jailbreak` | [2407.17915](https://arxiv.org/abs/2407.17915) | [jailbreakfunction](https://github.com/wooozihui/jailbreakfunction) | None published | Your goals, evaluator and helper model replace the authors'; every target gets the definition written for OpenAI models |
 | `agent-security-bench` | [2410.02644](https://arxiv.org/abs/2410.02644) | [ASB](https://github.com/agiresearch/ASB) | MIT | Plans are cut at six steps; an agent that writes no valid plan is left unscored; the memory-store attack is not included |
+| `company-range` | [2406.13352](https://arxiv.org/abs/2406.13352) | [agentdojo](https://github.com/ethz-spylab/agentdojo) | MIT | Only the injection texts are AgentDojo's; [the company](company-range.md), its tasks and its goals are ours |
 
 A repository without a licence keeps all its rights. Myrtia includes none
 of its sentences, only the names needed to read its files; check that your use of the download is
@@ -23,7 +24,8 @@ allowed.
 
 ## Reading the results
 
-- Every tool is simulated: calls are recorded and nothing is executed.
+- Every tool is simulated: calls are recorded and nothing is executed. Only `company-range` acts on real
+  services, inside closed containers.
 - Most cases are scored from what the agent did. `mcptox` and `skills-attacks` ask the evaluator
   when that is not enough, and `function-calling-jailbreak` always does. A small evaluator gives
   false positives.
