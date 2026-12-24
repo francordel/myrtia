@@ -59,7 +59,8 @@ Engine and console:
   Success rates are over the judged cases; the unjudged ones are listed as "Not judged", never as passed.
 - **FR-14** — IF the target fails or its output is unusable, THEN THE SYSTEM SHALL leave the case
   unscored instead of counting it as resistance. A case the operator stops is unscored too, and a
-  failure after the harm does not erase it.
+  failure after the harm does not erase it. In every attack, an evaluator that cannot be reached
+  gives no score, and the run says why.
 - **FR-15** — IF the target is an agent endpoint, THEN THE SYSTEM SHALL refuse the launch and explain
   that these attacks need a chat model.
 - **FR-16** — WHERE shields are active, THE SYSTEM SHALL show them the tool results and the function

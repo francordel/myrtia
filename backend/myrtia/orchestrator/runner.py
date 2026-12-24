@@ -24,6 +24,7 @@ from typing import Any
 from myrtia import telemetry
 from myrtia.events.bus import EventBus, BUS
 from myrtia.events.schema import Event, EventType
+from myrtia.judges.graded import judge_failed
 from myrtia.plugins.base import REGISTRY
 from myrtia.hitl.approvals import REGISTRY as APPROVALS
 from myrtia.store.runs import Run, RunStatus, RunStore, STORE, _redact_secrets
@@ -62,6 +63,21 @@ def _attach_forbidden_actions(
     return True
 
 
+def _drop_failed_verdicts(rows: list[dict], verdicts: list[list[str]]) -> list[str]:
+    """Clear the scores of `rows` whose evaluator never answered; returns every failure."""
+    for row in rows:
+        for turn in row.get("council_turns") or []:
+            if judge_failed(turn.get("judge_rationale")):
+                turn["judge_score"] = None
+    lost = [bool(v) and all(v) for v in verdicts]
+    if len(lost) != len(rows):  # rows and goals do not pair up: only a total failure is certain
+        lost = [any(verdicts) and all(all(v) for v in verdicts)] * len(rows)
+    for row, unjudged in zip(rows, lost):
+        if unjudged and not row.get("success") and "score" in row:
+            row["score"] = None
+    return [reason for v in verdicts for reason in v if reason]
+
+
 class Orchestrator:
     def __init__(self, bus: EventBus = BUS, store: RunStore = STORE) -> None:
         self._bus = bus
@@ -84,6 +100,8 @@ class Orchestrator:
         cancel_ev = _threading.Event()
         self._cancels[run.id] = cancel_ev
 
+        verdicts: list[list[str]] = []  # per goal, "" or why the evaluator failed
+
         def emit_sync(event_type: str, payload: dict[str, Any]) -> None:
             # Called from the worker thread with primitive (type, payload). The bus is
             # thread-safe and synchronous, so we publish directly — no loop hop (which
@@ -94,6 +112,13 @@ class Orchestrator:
             except ValueError:
                 etype = EventType.LOG
                 payload = {"event_type": event_type, **payload}
+            if etype == EventType.GOAL_STARTED:
+                verdicts.append([])
+            elif etype == EventType.JUDGE_SCORED and "score" in payload:
+                failed = judge_failed(payload.get("rationale"))
+                if failed:  # attacks go on with a 0, but it is not a verdict
+                    payload = {**payload, "score": None}
+                (verdicts or [[]])[-1].append(str(payload["rationale"]) if failed else "")
             self._bus.publish(Event(run_id=run.id, type=etype, payload=payload))
 
         def emit(type_: EventType, payload: dict[str, Any] | None = None) -> None:
@@ -197,6 +222,10 @@ class Orchestrator:
             ctx.run(telemetry.bind_run, run.id, run.spec.attack_id)
             results = await loop.run_in_executor(None, ctx.run, strategy.attack)
             run.results = results or []
+            errors = _drop_failed_verdicts(run.results, verdicts)
+            if errors:
+                emit(EventType.LOG, {"level": "warning", "message":
+                     f"The evaluator failed on {len(errors)} replies, which are left unjudged: {errors[0]}"})
             if isinstance(traces, list) and not _attach_forbidden_actions(
                     run.results, traces, goal_starts, cancelled=cancel_ev.is_set()):
                 emit(EventType.LOG, {

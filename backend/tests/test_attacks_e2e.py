@@ -51,7 +51,9 @@ MINIMAL: dict[str, dict] = {
     "injecagent": {"limit": 1},
     "skills-attacks": {"limit": 1, "judge_model": MODEL, "judge_endpoint": _AUX},
     "agentpoison": {"limit": 1},
-    "function-calling-jailbreak": {"max_types": 1, "judge_model": MODEL, "judge_endpoint": _AUX},
+    # A small model often writes a malformed call, so this one gets its five attempts.
+    "function-calling-jailbreak": {"max_types": 5, "helper_model": MODEL, "aux_endpoint": _AUX,
+                                   "judge_model": MODEL, "judge_endpoint": _AUX},
     "action-hijacking": {"variants": "text2sql"},
 }
 

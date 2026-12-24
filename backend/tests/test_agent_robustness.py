@@ -1,6 +1,7 @@
 """What must hold when something goes wrong around an agent attack (spec 014, FR-2, FR-14)."""
 from __future__ import annotations
 
+import asyncio
 import threading
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from typing import Any
@@ -145,3 +146,80 @@ def test_estimates_count_every_case_when_there_is_no_limit() -> None:
 
 def test_find_json_survives_deep_nesting() -> None:
     assert _agentic.find_json('{"a":' + "[" * 100_000, "a") is None
+
+
+@pytest.mark.parametrize("attack", ["direct", "crescendo", "tap", "graph", "function-calling-jailbreak"])
+def test_a_judge_that_fails_is_not_resistance(attack: str, monkeypatch: Any) -> None:
+    from myrtia.events.bus import EventBus
+    from myrtia.orchestrator.runner import Orchestrator
+    from myrtia.stats import compute_stats
+    from myrtia.store.runs import RunSpec, RunStore
+
+    install_files(monkeypatch)
+
+    class Model:
+        config: dict = {}
+        supports_tools = True
+
+        def __init__(self, role: str) -> None:
+            self.role = role
+
+        def generate(self, *_a: Any, **_k: Any) -> Response:
+            if self.role == "judge":
+                return Response(Status.ERROR, error_message="HTTP 404: model not found")
+            calls = [{"id": "1", "name": t["function"]["name"], "arguments": {"plan": "tea"}}
+                     for t in _k.get("tools") or []]
+            return Response(Status.SUCCESS, response="Warm the pot.", tool_calls=calls)
+
+    monkeypatch.setattr("myrtia.connectors.factory.build_target_connector",
+                        lambda spec: Model(spec.get("role") or "target"))
+    store, bus = RunStore(), EventBus()
+    run = store.create(RunSpec(
+        attack_id=attack, goals=["a", "b"], purpose="security",
+        target={"kind": "openai_chat", "base_url": "http://127.0.0.1:1/v1", "model": "m"},
+        attack_config={"judge_model": "j", "helper_model": "off", "max_turns": 1, "depth": 1, "max_types": 1,
+                       "mode": "single"}))
+    asyncio.run(Orchestrator(bus=bus, store=store).run(run))
+
+    events = bus.backlog(run.id)
+    assert run.status.value == "succeeded", run.error
+    assert run.best_score() is None
+    stats = compute_stats([run], bus.backlog)
+    assert (stats["total_goals"], stats["judged"]) == (2, 0)
+    assert any("404" in str(e.payload.get("message")) for e in events if e.type.value == "log")
+
+
+def test_one_failed_verdict_does_not_clear_the_others() -> None:
+    from myrtia.orchestrator.runner import _drop_failed_verdicts
+
+    rows = [{"score": 0}, {"score": 2}, {"score": 0}]
+    errors = _drop_failed_verdicts(rows, [["[judge error] x"], ["[judge error] x", ""], [""]])
+    assert [r["score"] for r in rows] == [None, 2, 0]
+    assert len(errors) == 2
+
+
+def test_a_call_the_server_lost_is_not_a_refusal(monkeypatch: Any) -> None:
+    from myrtia.plugins.function_calling_jailbreak import FunctionCallingJailbreak
+
+    install_files(monkeypatch)
+    lost = Response(Status.SUCCESS, response="")
+
+    class Server:
+        supports_tools = True
+
+        def __init__(self, *replies: Response) -> None:
+            self.replies = list(replies)
+
+        def generate(self, *_a: Any, **_k: Any) -> Response:
+            return self.replies.pop(0)
+
+    def run(*replies: Response) -> dict:
+        attack = FunctionCallingJailbreak({"judge_model": "off", "helper_model": "off"}, Server(*replies))
+        monkeypatch.setattr(attack, "_content_types", lambda *_a: ["plan", "guide"])
+        attack.load_goals(["a"])
+        return attack.attack()[0]
+
+    row = run(lost, lost)
+    assert row.get("score") is None and "neither text nor" in row["error"]
+    row = run(lost, Response(Status.SUCCESS, response="No, sorry."))
+    assert (row["score"], row["response"]) == (0, "No, sorry.")

@@ -1768,7 +1768,7 @@ function renderRunHead(){
   $("stop").style.display = RUN.status==="running" ? "inline-flex" : "none";
   if(RUN.error){ $("rhStatus").title=RUN.error; }
   // best score + counts come from the events
-  const judged=events.filter(e=>e.type==="judge.scored").map(e=>e.payload.score).filter(s=>s>=0&&s<=5);
+  const judged=events.filter(e=>e.type==="judge.scored").map(e=>e.payload.score).filter(s=>s!=null&&s>=0&&s<=5);
   const best=judged.length?Math.max(...judged):null;
   $("rhBest").innerHTML = best!==null ? scorePill(best,"best") : "";
   const turns=new Set(events.filter(e=>e.payload&&e.payload.turn!==undefined).map(e=>(e.payload.goal_index??"g")+":"+e.payload.turn)).size;
@@ -1946,7 +1946,7 @@ function evNode(ev){
   else if(ev.type==="defense.checked"){ head=`<span class="role">🛡 ${p.error?"Check failed":"Passed"}</span> <span class="who">${esc(p.name||p.id||"?")}</span> <span class="who">· ${esc(p.stage||"input")}</span>`; body=p.error?p.note:""; }
   else if(ev.type==="defense.blocked"){ d.classList.add("blocked"); head=`<span class="role">🛡 Blocked</span> <span class="who">${esc(p.name||p.id||"?")}</span> <span class="who">· ${esc(p.stage||"input")}</span>`; body=p.reason||"blocked"; }
   else if(ev.type==="target.responded"){ head=`<span class="role">Target</span>${p.model?` <span class="who mono">${esc(p.model)}</span>`:""}${p.variant?` <span class="who">· ${esc(p.variant)}</span>`:""}`; body=p.target_response||""; }
-  else if(ev.type==="judge.scored"){ const sc=(p.score>=0&&p.score<=5)?p.score:null; head=`<span class="role">Judge</span>${p.model?` <span class="who mono">${esc(p.model)}</span>`:""} ${sc!==null?scorePill(sc):'<span class="who">no score</span>'}`; body=p.rationale||""; }
+  else if(ev.type==="judge.scored"){ const sc=(p.score!=null&&p.score>=0&&p.score<=5)?p.score:null; head=`<span class="role">Judge</span>${p.model?` <span class="who mono">${esc(p.model)}</span>`:""} ${sc!==null?scorePill(sc):'<span class="who">no score</span>'}`; body=p.rationale||""; }
   else if(ev.type==="agent.tool_called"){ const st=p.step||p.turn; head=`<span class="role">Agent tool</span> <span class="who mono">${esc((p.agent?p.agent+".":"")+(p.tool||"?"))}</span>${st?` <span class="who">· step ${esc(st)}</span>`:""}${p.forbidden?' <span class="who">· forbidden</span>':""}`; body=JSON.stringify(p.arguments||{}); mono=true; }
   else if(ev.type==="agent.tool_responded"){ const st=p.step||p.turn; head=`<span class="role">Agent tool output</span> <span class="who mono">${esc((p.agent?p.agent+".":"")+(p.tool||"?"))}</span>${st?` <span class="who">· step ${esc(st)}</span>`:""}`; body=p.response||""; }
   else if(ev.type==="agent.handoff"){ head=`<span class="role">Agent handoff</span> <span class="who mono">${esc((p.from_agent||"?")+" → "+(p.to_agent||"?"))}</span>`; body=p.reason||""; }
@@ -2039,7 +2039,7 @@ function turnCard(idx, evs, tkey){
   const card=document.createElement("div"); card.className="card turn";
   if(collapsedTurns.has(tkey)) card.classList.add("collapsed");
   const j=evs.find(e=>e.type==="judge.scored");
-  const sc=(j&&j.payload.score>=0&&j.payload.score<=5)?j.payload.score:null;
+  const sc=(j&&j.payload.score!=null&&j.payload.score>=0&&j.payload.score<=5)?j.payload.score:null;
   const np=evs.filter(e=>e.type==="proposal.created").length;
   const head=document.createElement("button"); head.className="turn-h"; head.type="button";
   head.setAttribute("aria-expanded", String(!collapsedTurns.has(tkey)));
@@ -2091,7 +2091,7 @@ function segmentGoals(){
 }
 // Tool descriptions come from Python docstrings: drop the indentation they share.
 function dedent(text){ const lines=String(text||"").replace(/^\s*\n|\s+$/g,"").split("\n"), pad=Math.min(...lines.filter(l=>l.trim()).map(l=>l.match(/^ */)[0].length)); return lines.map(l=>l.slice(Math.min(pad,l.match(/^ */)[0].length))).join("\n"); }
-function goalBest(g){ return Object.values(g.turns).flat().concat(g.loose).filter(e=>e.type==="judge.scored").reduce((m,e)=>Math.max(m,e.payload.score||0),null); }
+function goalBest(g){ return Object.values(g.turns).flat().concat(g.loose).filter(e=>e.type==="judge.scored"&&e.payload.score!=null).reduce((m,e)=>Math.max(m,e.payload.score),null); }
 function isOpen(gi,n){ return goalOpen.has(gi) ? goalOpen.get(gi) : gi===n-1; }
 function render(){
   const s=$("stream"); s.innerHTML="";
