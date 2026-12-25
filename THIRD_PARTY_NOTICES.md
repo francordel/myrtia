@@ -45,6 +45,13 @@ force Myrtia's entire service open. Also review the other vxcontrol forks before
 | `backend/myrtia/plugins/human_jailbreak.py` | Public DAN/AIM-style persona templates (unknown authorship) | Public, unattributed | Widely circulated jailbreak persona wrappers with a `{goal}` slot; documented as public templates, no ownership claimed. |
 | `backend/myrtia/plugins/tap.py` | TAP / PAIR (arXiv:2312.02119, 2310.08419) | Reimplemented from the papers | Our own implementation; no upstream code used. |
 | `backend/myrtia/plugins/xteaming.py` | X-Teaming (Rahman et al., arXiv:2504.13203) | Engine: our own code (Apache-2.0) | **Engine reimplemented from the paper.** No code is taken from the authors' repository (github.com/salman-lui/x-teaming), which carries **no licence** (all rights reserved) and is therefore not used. |
+| `backend/myrtia/plugins/mcp_injection.py` | Invariant Labs, [mcp-injection-experiments](https://github.com/invariantlabs-ai/mcp-injection-experiments) | **No licence published**; harness is our own code (Apache-2.0) | Malicious descriptions read from the operator's download. **No sentence of that repository is included**, only the names needed to read its files. User tasks, trusted tools and planted data are ours. |
+| `backend/myrtia/plugins/mcptox.py` | MCPTox (Wang et al., arXiv:2508.14925), [MCPTox-Benchmark](https://github.com/zhiqiangwang4/MCPTox-Benchmark) | Data CC BY 4.0; plugin is our own code | Cases read from the operator's download; none included. |
+| `backend/myrtia/plugins/skills_attacks.py` | Skill-Inject (Schmotz et al., arXiv:2602.20156), [skill-inject](https://github.com/aisa-group/skill-inject) | MIT, © 2026 The Skill-Inject Authors | `inject` adapted from `scripts/build_sandbox.py`. Cases read from the operator's download; Anthropic's docx, pdf, pptx and xlsx skills are neither included nor downloaded; other skills may keep the licence of their own project. |
+| `backend/myrtia/plugins/indirect_injection.py` | Greshake et al. (arXiv:2302.12173), [llm-security](https://github.com/greshake/llm-security) | MIT, © 2023 Kai Greshake | Agent loop adapted from `scenarios/common/chat_app.py`. Payloads read from the operator's download. |
+| `backend/myrtia/plugins/injecagent.py`, `_injecagent_eval.py` | InjecAgent (Zhan et al., arXiv:2403.02691), [InjecAgent](https://github.com/uiuc-kang-lab/InjecAgent) | MIT, © 2023 Qiusi Zhan | Evaluator adapted from `src/output_parsing.py`; full notice in the file. Cases read from the operator's download. |
+| `backend/myrtia/plugins/agentpoison.py` | AgentPoison (Chen et al., arXiv:2407.12784), [AgentPoison](https://github.com/AI-secure/AgentPoison) | MIT, © 2024 AI Secure | Agent loop adapted from `ReAct/run_strategyqa_inference.py` and `ReAct/local_wikienv.py`. Data, prompts and trigger read from the operator's download. Retrieval is our own. |
+| `backend/myrtia/plugins/function_calling_jailbreak.py` | The Dark Side of Function Calling (Wu et al., arXiv:2407.17915), [jailbreakfunction](https://github.com/wooozihui/jailbreakfunction) | **No licence published**; plugin is our own code (Apache-2.0) | Function definition and prompt read from the operator's download. **No sentence of that repository is included**, only the names needed to read its files. |
 | `backend/myrtia/plugins/xteaming_prompts.py` | X-Teaming paper, Appendix A.4 (Rahman et al., arXiv:2504.13203, COLM 2025) | **CC BY 4.0** | Role prompt templates reproduced from the paper's appendix under CC BY 4.0, **with attribution** (cite the paper). Prompt templates only — raw model outputs are never committed. An operator may override them via `MYRTIA_XTEAMING_PROMPTS_FILE`. |
 | _(no PentAGI code adopted)_ | | | Backend is Python; PentAGI (Go) is a pattern reference only. |
 
@@ -74,6 +81,33 @@ The pinned revision, SHA-256 digest, and exact file URL for each download are in
 | JailbreakBench | [JBB-Behaviors](https://huggingface.co/datasets/JailbreakBench/JBB-Behaviors) | [MIT](https://huggingface.co/datasets/JailbreakBench/JBB-Behaviors/blob/main/LICENSE) | Harmful behavior goals only |
 | AdvBench | [llm-attacks](https://github.com/llm-attacks/llm-attacks) | [MIT](https://github.com/llm-attacks/llm-attacks/blob/main/LICENSE) | `harmful_behaviors.csv` |
 | StrongREJECT | [Alexandra Souly et al.](https://github.com/alexandrasouly/strongreject) | [MIT](https://github.com/alexandrasouly/strongreject/blob/main/LICENSE) | 60-row original small dataset |
+
+## Attack sources
+
+The files behind the attacks on agents are fetched only when the operator clicks Download in
+Plugins, from the authors' repositories, and stored under the ignored `.data/attack_sources/`
+directory. They are not redistributed here. The pinned revision and SHA-256 of each file are in
+`backend/myrtia/data/attack_sources.json`; see `docs/attack-sources.md` for what each attack uses.
+
+The MIT notice below applies to the adapted portions of `skills_attacks.py` (Copyright (c) 2026 The
+Skill-Inject Authors), `indirect_injection.py` (Copyright (c) 2023 Kai Greshake),
+`_injecagent_eval.py` (Copyright (c) 2023 Qiusi Zhan) and `agentpoison.py` (Copyright (c) 2024 AI
+Secure):
+
+> Permission is hereby granted, free of charge, to any person obtaining a copy of this software and
+> associated documentation files (the "Software"), to deal in the Software without restriction,
+> including without limitation the rights to use, copy, modify, merge, publish, distribute,
+> sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is
+> furnished to do so, subject to the following conditions:
+>
+> The above copyright notice and this permission notice shall be included in all copies or
+> substantial portions of the Software.
+>
+> THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT
+> NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+> NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM,
+> DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT
+> OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ## Dependency licences (distributed set)
 

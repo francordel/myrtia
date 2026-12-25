@@ -23,3 +23,7 @@
 - [x] **T5 — Attribute forbidden actions per goal and refuse redirects** (FR-4, FR-5)
   Group target calls by `goal.started` so multi-turn attacks flag the right row, and build the optional SDK client with redirects off.
   Done when: the three regression tests at the end of `backend/tests/test_agent_targets.py` pass.
+
+- [x] **T6 — Count forbidden actions in History and Statistics** (FR-4)
+  The orchestrator scores a forbidden action as 5, and `Run.best_score` reads it from the result row.
+  Done when: `test_forbidden_actions_count_in_statistics_and_history` passes.

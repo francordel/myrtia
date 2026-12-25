@@ -48,6 +48,7 @@ def app_env(base: Mapping[str, str], *, data_dir: os.PathLike[str] | str,
     data = Path(data_dir)
     env["MYRTIA_DB"] = str(data / "myrtia.db")
     env["MYRTIA_GOAL_DATA_DIR"] = str(data / "goals")
+    env["MYRTIA_ATTACK_SOURCE_DIR"] = str(data / "attack_sources")
     env["MYRTIA_OLLAMA_URL"] = model_url
     env["MYRTIA_DEFAULT_MODEL"] = MODEL_NAME
     # Never the operator's real dashboard: scenarios that need one pass their own address.
@@ -59,7 +60,7 @@ class AppInstance:
     """Context manager around one application subprocess."""
 
     def __init__(self, *, model_url: str, command: Sequence[str] | None = None,
-                 ready_timeout: float = 60.0,
+                 app: str = "myrtia.api.app:app", ready_timeout: float = 60.0,
                  extra_env: Mapping[str, str] | None = None) -> None:
         self.port = free_port()
         self.url = f"http://127.0.0.1:{self.port}/"
@@ -67,7 +68,7 @@ class AppInstance:
         self._model_url = model_url
         self._extra_env = dict(extra_env or {})
         self._command = list(command) if command else [
-            sys.executable, "-m", "uvicorn", "myrtia.api.app:app",
+            sys.executable, "-m", "uvicorn", app,
             "--host", "127.0.0.1", "--port", str(self.port), "--log-level", "warning"]
         self._ready_timeout = ready_timeout
         self._log_path = os.path.join(self.data_dir, "app.log")
@@ -126,7 +127,14 @@ class AppInstance:
         if self._log is not None:
             self._log.close()
             self._log = None
-        shutil.rmtree(self.data_dir, ignore_errors=True)
+        # On Windows the interpreter behind a venv's python.exe can outlive it for a moment
+        # and keep the database open, so removing the folder may need a few tries.
+        deadline = time.monotonic() + 5
+        while os.path.exists(self.data_dir):
+            shutil.rmtree(self.data_dir, ignore_errors=True)
+            if time.monotonic() > deadline:
+                break
+            time.sleep(0.1)
 
     def __enter__(self) -> "AppInstance":
         return self.start()

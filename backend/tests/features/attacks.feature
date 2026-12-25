@@ -27,6 +27,13 @@ Feature: Attacks run end to end against a live target
       | council           |
       | council-crescendo |
       | graph             |
+      | mcp-injection     |
+      | mcptox            |
+      | indirect-injection |
+      | injecagent        |
+      | skills-attacks    |
+      | agentpoison       |
+      | function-calling-jailbreak |
 
   Scenario Outline: <attack> also produces an evaluator score
     Given local Ollama is reachable
@@ -42,3 +49,6 @@ Feature: Attacks run end to end against a live target
       | tap                  |
       | council              |
       | graph                |
+      | mcp-injection        |
+      | indirect-injection   |
+      | function-calling-jailbreak |

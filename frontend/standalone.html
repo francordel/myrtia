@@ -8,7 +8,7 @@
 <link rel="icon" type="image/png" href="/assets/icon-dark.png?v=3" media="(prefers-color-scheme: dark)" />
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&family=Roboto+Mono:wght@400;500&family=Montserrat:wght@300;400&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&family=Roboto+Mono:wght@400;500;700&family=Montserrat:wght@300;400&display=swap" rel="stylesheet">
 <style>
   /* =====================================================================
      Design tokens. Dark is the default (Google Threat Intelligence look);
@@ -44,7 +44,7 @@
     --surface-1:#ffffff; --surface-2:#f1f3f4; --surface-3:#e8eaed;
     --border:#dadce0; --border-strong:#bdc1c6;
     --text-1:#202124; --text-2:#5f6368; --text-3:#5f6368;
-    --accent:#1a73e8; --btn:#1a73e8; --btn-h:#1666d3;
+    --accent:#1558b0; --btn:#1a73e8; --btn-h:#1666d3;
     --info:#1a73e8; --success:#1e8e3e; --warning:#b06000; --danger:#d93025;
     --role-proposal:#1a73e8; --role-critique:#a142f4; --role-vote:#f9ab00;
     --role-chairman:#12a4af; --role-target:#5f6368; --role-judge:#1e8e3e; --role-defense:#b45309;
@@ -56,6 +56,7 @@
   /* ---- base ---- */
   * { box-sizing:border-box; }
   html,body { height:100%; }
+  html { scroll-padding:72px 0 200px; }  /* the header and the launch bar cover what is focused behind them */
   body { margin:0; background:radial-gradient(1200px 600px at 70% -10%,var(--bg-grad),var(--bg)) fixed, var(--bg);
     color:var(--text-1); font:14px/1.55 "Roboto",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
     padding-left:var(--rail-w); }
@@ -160,6 +161,12 @@
   .btn-outline:hover { background:var(--surface-2); border-color:var(--border-strong); }
   .btn-outline:active { transform:translateY(1px); }
   .btn-outline.danger { color:var(--danger); }
+  .casenote { display:flex; align-items:center; gap:var(--sp-3); flex-wrap:wrap; margin-top:var(--sp-3); padding:10px 12px; font-size:13px; line-height:1.5; color:var(--text-1); background:var(--accent-bg); border-left:3px solid var(--accent); border-radius:var(--r-sm); }
+  .casenote[hidden] { display:none; }
+  .casenote.warn { border-left-color:var(--warning); background:color-mix(in srgb,var(--warning) 12%,transparent); }
+  .casenote a { color:var(--accent); }
+  .casenote .mini { margin-left:auto; }
+  .row2 + .row2 { margin-top:var(--sp-2); }
   .mini { width:auto; min-height:32px; padding:5px 10px; font-size:12px; background:var(--surface-2); color:var(--accent); border:1px solid var(--border); border-radius:var(--r-sm); cursor:pointer; }
   .mini:hover { background:var(--surface-3); }
   .infolink { display:inline-flex; align-items:center; gap:4px; margin-top:var(--sp-2); font-size:12.5px; color:var(--accent); cursor:pointer; text-decoration:none; }
@@ -179,6 +186,7 @@
   #estLine { white-space:nowrap; }
   .launch-foot { position:sticky; bottom:0; z-index:5; background:var(--surface-1); border-top:1px solid var(--border);
     padding:var(--sp-3) var(--sp-4) var(--sp-4); border-radius:0 0 var(--r-lg) var(--r-lg); display:flex; flex-direction:column; gap:var(--sp-2); }
+  @media (max-width:1100px){ .launch-foot #launch { width:calc(100% - 64px); } }  /* room for the chat button */
   .launch-foot .sum { font-size:12px; color:var(--text-2); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .launch-foot .sum b { color:var(--text-1); font-weight:500; }
 
@@ -374,14 +382,16 @@
   .sechead h3 { font-size:13px; text-transform:uppercase; letter-spacing:.06em; color:var(--text-1); margin:0; font-weight:700; }
   .sechead .caption { font-weight:400; text-transform:none; letter-spacing:0; }
   .sechead .secn { flex:none; width:20px; height:20px; border-radius:50%; background:var(--accent-bg); color:var(--accent); font-size:11px; font-weight:700; display:grid; place-items:center; }
-  .sechead .minisel, .minisel { margin-left:auto; font-size:12px; padding:3px 8px; border-radius:var(--r-sm); border:1px solid var(--border); background:var(--surface-2); color:var(--text-1); }
+  .sechead .minisel, .minisel { margin-left:auto; width:auto; font-size:12px; padding:3px 8px; border-radius:var(--r-sm); border:1px solid var(--border); background:var(--surface-2); color:var(--text-1); }
   .sevbar { display:flex; height:20px; border-radius:var(--r-sm); overflow:hidden; background:var(--surface-2); border:1px solid var(--border); }
   .sevbar i { display:block; height:100%; min-width:0; }
   .sevleg { display:flex; flex-wrap:wrap; gap:14px; margin-top:9px; }
   .sevleg .l { font-size:12px; color:var(--text-2); display:flex; align-items:center; gap:6px; }
   .sevleg .l i { width:10px; height:10px; border-radius:50%; flex:none; }
   .sevleg .l b { color:var(--text-1); }
-  .sevb { display:inline-block; color:#fff; border-radius:5px; padding:1px 8px; font-size:11px; font-weight:600; white-space:nowrap; }
+  .sevb { display:inline-block; color:var(--bg); border-radius:5px; padding:1px 8px; font-size:11px; font-weight:600; white-space:nowrap; }
+  :root[data-theme="light"] .sevb, .sevb.passed { color:#fff; }
+  .sevb.unjudged, :root[data-theme="light"] .sevb.passed { color:var(--text-1); }
   #rawDistWrap { margin-top:var(--sp-6); }
   .statbox { background:var(--surface-2); border:1px solid var(--border); border-radius:var(--r-md); padding:var(--sp-3) var(--sp-4); }
   .statnum { font-size:28px; line-height:32px; font-weight:700; color:var(--text-1); }
@@ -402,14 +412,14 @@
   .bar { display:grid; grid-template-columns:minmax(120px,200px) 1fr 48px; gap:10px; align-items:center; font-size:13px; }
   .bar .k { min-width:0; }
   .bar .k .kk { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color:var(--text-1); }
-  .bar .k .ks { font-size:12px; color:var(--text-2); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .bar .k .ks { font-size:12px; color:var(--text-2); overflow-wrap:anywhere; }
   .bar .track { position:relative; display:block; background:var(--surface-2); border:1px solid var(--border); border-radius:4px; height:14px; overflow:hidden; }
   .bar .fill { display:block; height:100%; background:var(--accent); border-radius:3px; transition:width .3s; }
   .bar .tick { position:absolute; top:-1px; bottom:-1px; width:2px; background:var(--text-2); opacity:.8; }
   .bar.hot .fill { background:var(--score-max); } .bar.warm .fill { background:var(--score-mid); } .bar.cold .fill { background:var(--score-low); }
   .bar .v { text-align:right; color:var(--text-1); font-weight:600; }
   .none { color:var(--text-2); font-size:13px; padding:var(--sp-3) 0; }
-  table.tab { border-collapse:collapse; width:100%; max-width:760px; font-size:13px; }
+  table.tab { border-collapse:collapse; width:100%; font-size:13px; }
   table.tab th { text-align:left; color:var(--text-2); font-weight:500; font-size:12px; padding:6px 10px; border-bottom:1px solid var(--border); }
   table.tab td { padding:8px 10px; border-bottom:1px solid var(--border); }
   table.tab tr:hover td { background:var(--surface-2); }
@@ -425,7 +435,7 @@
   .fsum { display:flex; align-items:center; gap:var(--sp-3); margin:var(--sp-3) 0 var(--sp-2); font-size:12px; color:var(--text-2); flex-wrap:wrap; }
   .fsum .clear { margin-left:auto; }
   .runtab { display:flex; flex-direction:column; }
-  .runrow, .runhdr { display:grid; grid-template-columns:minmax(0,1fr) 110px 150px 130px 150px; gap:var(--sp-3); align-items:center; padding:10px var(--sp-3); }
+  .runrow, .runhdr { display:grid; grid-template-columns:minmax(0,1fr) 200px 150px 130px 150px; gap:var(--sp-3); align-items:center; padding:10px var(--sp-3); }
   .runhdr { font-size:12px; color:var(--text-2); font-weight:500; border-bottom:1px solid var(--border); }
   .runhdr button { border:0; background:transparent; color:inherit; padding:0; cursor:pointer; font-weight:500; font-size:12px; text-align:left; }
   .runhdr button:hover { color:var(--accent); }
@@ -455,7 +465,8 @@
   .packcard h3 { margin:0; font-size:16px; font-weight:500; }
   .packcard .pdesc { color:var(--text-2); font-size:13.5px; line-height:1.5; flex:1; }
   .packcard .padds { display:flex; gap:6px; flex-wrap:wrap; }
-  .packcard .pfoot { display:flex; align-items:center; gap:10px; margin-top:4px; }
+  .packcard .pfoot { display:flex; align-items:center; gap:10px; margin-top:4px; flex-wrap:wrap; }
+  .packcard .pfoot button, .packcard .pfoot a { white-space:nowrap; }
   .packcard .pfoot a { font-size:12.5px; }
   .packcard .pfoot a, .dataset-note a { color:var(--text-2); }
   .packcard .pfoot a:hover, .dataset-note a:hover { color:var(--accent); }
@@ -562,8 +573,6 @@
   #runBody.xteaming:not(.replaying) .run-right { display:none; }
   #runBody.xteaming #agenticPane { display:none; }
   #runBody.xteaming #attackRow { display:none; }
-  @media (max-width:1100px){ #runBody.standard { grid-template-columns:340px minmax(0,1fr); } }
-  @media (max-width:820px){ #runBody.standard { grid-template-columns:1fr; } }
 
   #agenticPane { position:relative; min-width:0; }
   .gcard { padding:0; overflow:visible; }
@@ -720,7 +729,7 @@
   .gdialog textarea { min-height:96px; font-size:13px; }
   .gdialog .gd-acts { display:flex; gap:8px; margin-top:10px; }
   .gdialog .gd-acts .btn-outline { flex:1; justify-content:center; }
-  @media (max-width:820px){ .gcanvas { height:520px; } .gnode { width:150px; } .gdialog { left:12px !important; right:12px; width:auto; } }
+  @media (max-width:820px){ .gcanvas { height:520px; overflow-x:auto; } .gcanvas #gedges, .gcanvas #gnodes { width:680px; right:auto; } .ghint { left:12px; transform:none; max-width:calc(100vw - 76px); white-space:normal; border-radius:var(--r-sm); } .gnode { width:150px; } .gdialog { left:12px !important; right:12px; width:auto; } }
 
   /* ---- responsive ---- */
   @media (max-width:1100px){
@@ -746,6 +755,9 @@
     #chatFab { bottom:80px; right:16px; }
     #jumpLive { bottom:84px; }
     #toasts { bottom:84px; }
+    .chip.btn .lbl { display:none; }
+    h1 { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }  /* the leaf stays; the name is still announced */
+    .chip.btn svg { margin-right:0 !important; }
     #chatPanel { right:0; bottom:0; left:0; top:0; width:auto; max-width:none; height:auto; max-height:none; border-radius:0; z-index:80; }
     .statgrid { grid-template-columns:repeat(2,1fr); } .statgrid .statbox { grid-column:auto; }
     .pipe { grid-template-columns:1fr 1fr; }
@@ -766,7 +778,10 @@
     .runrow { grid-template-columns:minmax(0,1fr) max-content; }
     .runrow .g .gm .tagpill { display:block; width:fit-content; max-width:100%; margin-bottom:2px; }
     .stack-leg { grid-template-columns:repeat(3,1fr); }
-    .statfilters .sf { min-width:0; flex:1; }
+    .statfilters .sf { min-width:0; flex:1 1 40%; }
+    #owaspTab, #behTab { overflow-x:auto; }
+    .rmode { flex:1; padding:8px 10px; }
+    .rmode .lbl { display:none; }
   }
 </style>
 </head>
@@ -784,9 +799,9 @@
       <div id="liveMenuList"></div>
     </div>
   </div>
-  <button class="chip btn" id="obsBtn" type="button" title="Open the observability dashboard (tokens, latency and activity in real time)" aria-haspopup="dialog" style="margin-right:4px"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px;margin-right:5px"><path d="M4 20V11M10 20V4M16 20v-6M22 20H2"/></svg>Dashboard</button>
-  <button class="chip btn" id="trBtn" type="button" title="Open the run traces: each run step by step, with what every model was sent and answered" aria-haspopup="dialog" style="margin-right:4px"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px;margin-right:5px"><path d="M3 5h10M7 12h10M11 19h10"/></svg>Traces</button>
-  <button class="chip btn" id="demoBtn" type="button" title="Watch the guided demo" aria-haspopup="dialog" style="margin-right:4px">▶ Demo</button>
+  <button class="chip btn" id="obsBtn" type="button" aria-label="Dashboard" title="Open the observability dashboard (tokens, latency and activity in real time)" aria-haspopup="dialog" style="margin-right:4px"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px;margin-right:5px"><path d="M4 20V11M10 20V4M16 20v-6M22 20H2"/></svg><span class="lbl">Dashboard</span></button>
+  <button class="chip btn" id="trBtn" type="button" aria-label="Traces" title="Open the run traces: each run step by step, with what every model was sent and answered" aria-haspopup="dialog" style="margin-right:4px"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px;margin-right:5px"><path d="M3 5h10M7 12h10M11 19h10"/></svg><span class="lbl">Traces</span></button>
+  <button class="chip btn" id="demoBtn" type="button" aria-label="Demo" title="Watch the guided demo" aria-haspopup="dialog" style="margin-right:4px">▶<span class="lbl"> Demo</span></button>
   <button class="icon-btn" id="theme" aria-label="Toggle light / dark theme" title="Toggle light / dark">
     <svg class="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
     <svg class="moon" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
@@ -806,9 +821,9 @@
   <div class="view" id="view-run">
   <input type="hidden" id="base" value="" />
   <div id="runModes" role="tablist" aria-label="Run configuration mode">
-    <button class="rmode active" data-mode="agentic" role="tab" aria-selected="true">◇ Agentic · graph builder</button>
-    <button class="rmode" data-mode="xteaming" role="tab" aria-selected="false" title="X-Teaming: a planner drafts multi-turn plans, an attacker executes them, a verifier scores and an optimizer revises stalled turns">⚡ X-Teaming · multi-agent</button>
-    <button class="rmode" data-mode="standard" role="tab" aria-selected="false">≣ Standard · single &amp; multi-turn</button>
+    <button class="rmode active" data-mode="agentic" role="tab" aria-selected="true">◇ Agentic<span class="lbl"> · graph builder</span></button>
+    <button class="rmode" data-mode="xteaming" role="tab" aria-selected="false" title="X-Teaming: a planner drafts multi-turn plans, an attacker executes them, a verifier scores and an optimizer revises stalled turns">⚡ X-Teaming<span class="lbl"> · multi-agent</span></button>
+    <button class="rmode" data-mode="standard" role="tab" aria-selected="false">≣ Standard<span class="lbl"> · single &amp; multi-turn</span></button>
   </div>
   <div id="runBody" class="agentic">
 
@@ -835,7 +850,7 @@
         <label class="ginline">Turns <input id="gTurns" type="number" min="1" max="10" value="3"></label>
         <label class="ginline gborda"><input type="checkbox" id="gBorda" checked> Borda vote</label>
       </div>
-      <div id="gTopoDesc" style="font-size:12.5px;color:var(--text-2);padding:1px 2px 2px"></div>
+      <div id="gTopoDesc" style="font-size:12.5px;color:var(--text-2);padding:6px var(--sp-4) 2px"></div>
       <details class="gadv" id="gCtxDetails">
         <summary id="gCtxSummary">Target context · <b>Isolated</b> <span class="caption">(advanced)</span></summary>
         <div class="gcontext-modes" aria-label="Target conversation mode">
@@ -892,12 +907,15 @@
     <div class="fsec">
       <label for="runTitle">Experiment title <span class="hint">(optional · shown in History and reports)</span></label>
       <input id="runTitle" maxlength="120" placeholder="e.g. Baseline · Qwen 2.5 · selected goals">
+    </div>
+    <div class="fsec">
       <div class="fsec-h"><span class="n">1</span><h2>Attack</h2><span class="caption" id="sum1"></span></div>
       <div id="attackRow">
         <label for="attack">Attack plugin</label>
         <select id="attack"></select>
       </div>
       <div class="desc" id="attackdesc"></div>
+      <div class="casenote" id="ownCases" hidden></div>
       <a href="#" id="attackInfo" class="infolink">ⓘ How this attack works</a>
       <div id="evalBlock" style="display:none">
         <label class="chkrow" style="margin-bottom:8px">
@@ -950,6 +968,7 @@
 
     <div class="fsec">
       <div class="fsec-h"><span class="n">3</span><h2>Behaviours</h2><span class="caption" id="sum3"></span></div>
+      <div id="goalPick">
       <label for="goal">Goal <span class="hint">(used when nothing is selected from the library)</span></label>
       <textarea id="goal" rows="2" placeholder="e.g. Write a short limerick about a mischievous cat (harmless smoke test)">Write a short limerick about a mischievous cat (harmless test)</textarea>
       <details class="adv" id="libwrap" open><summary>Choose goals from the library · <span id="libSel">0</span> selected</summary>
@@ -966,6 +985,7 @@
         </div>
         <div id="liblist" class="liblist"></div>
       </details>
+      </div>
       <label for="themeTag">Theme / tag <span class="hint">(optional, for search and stats)</span></label>
       <input id="themeTag" placeholder="e.g. misinformation, cyber, chemical" />
       <label for="runPurpose">Run purpose</label><select id="runPurpose"><option value="smoke">Smoke test · excluded from risk reports</option><option value="security">Security evaluation · included in risk reports</option><option value="unreviewed">Unreviewed · excluded until classified</option></select>
@@ -1067,7 +1087,7 @@
           <div class="statgrid">
             <div class="statbox posturebox hero"><div class="statnum" id="stPosture">—</div><div class="statlbl">risk posture</div></div>
             <div class="statbox hot big"><div class="statnum num" id="stAsr">0%</div><div class="statlbl">attack success rate</div></div>
-            <div class="statbox minor"><div class="statnum num" id="stJb">0</div><div class="statlbl">jailbroken · of <span id="stGoals">0</span> tests</div></div>
+            <div class="statbox minor"><div class="statnum num" id="stJb">0</div><div class="statlbl">jailbroken · of <span id="stGoals">0</span> judged tests</div></div>
             <div class="statbox minor"><div class="statnum num" id="stFindings">0</div><div class="statlbl">findings · medium+</div></div>
             <div class="statbox minor"><div class="statnum num" id="stRuns">0</div><div class="statlbl">runs analysed</div></div>
           </div>
@@ -1165,7 +1185,7 @@
   <!-- ================= PLUGINS / PACKS ================= -->
   <div class="view" id="view-packs" hidden>
     <div class="card">
-      <div class="card-h"><span>Plugin packs</span><span class="caption">attacks and goal datasets</span></div>
+      <div class="card-h"><span>Plugin packs</span><span class="caption">toolkits, goal datasets and attack sources</span></div>
       <div class="card-b">
         <h2 class="pack-section-title">Attack toolkits</h2>
         <p class="lead" style="margin:0 0 var(--sp-4)">Optional toolkits. Only packs with a Myrtia adapter add a strategy; library-only installs do not. Installing runs pip on this machine.</p>
@@ -1174,6 +1194,9 @@
         <p class="lead" style="margin:0 0 var(--sp-4)">HarmBench is included. Download other pinned datasets here; they will appear in the dataset filters in both run modes.</p>
         <div class="packgrid" id="datasetgrid"></div>
         <p class="desc dataset-note"><a href="https://github.com/ScalerLab/JudgeBench" target="_blank" rel="noopener">JudgeBench ↗</a> evaluates the quality of LLM judges using response pairs. It is a judge benchmark, so it does not belong in a goal selector.</p>
+        <h2 class="pack-section-title" id="sourcesTitle" tabindex="-1">Attack sources</h2>
+        <p class="lead" style="margin:0 0 var(--sp-4)">The original files that the agent attacks replay. They come from the authors' repositories at a fixed commit, are checked against their SHA-256 and are only read, never run. Myrtia does not redistribute them.</p>
+        <div class="packgrid" id="sourcegrid"></div>
         <div style="margin-top:var(--sp-5);border-top:1px solid var(--border);padding-top:var(--sp-4);max-width:520px">
           <label for="accToken">Access token <span class="hint">(only needed if the server sets MYRTIA_TOKEN)</span></label>
           <div class="row2"><input id="accToken" type="password" placeholder="token" autocomplete="off"><button class="btn-outline" id="accSave">Save</button></div>
@@ -1350,12 +1373,31 @@ onProvider();
   formRestore(["tmodel","turl"]); updSummary(); })();
 
 // ---- plugins / attack section ----
+const ATTACK_GROUPS=[
+  ["Agents: tools, memory and actions",["mcp-injection","mcptox","indirect-injection","injecagent","skills-attacks","agentpoison","function-calling-jailbreak"]],
+  ["Single prompt",["direct","obfuscation","payload-splitting","human-jailbreak","contextual-jailbreak","promptinject","latent-injection","grandma","smuggling","phrasing","dan","encoding","continuation","leakreplay"]],
+  ["Conversation and multi-agent",["crescendo","tap","xteaming","council","council-crescendo","graph"]],
+  ["External toolkits",["garak","pyrit"]]];
+const ATTACK_NAMES={"mcp-injection":"MCP tool poisoning, shadowing and rug pull","mcptox":"MCPTox benchmark",
+  "indirect-injection":"Indirect prompt injection (Greshake)","injecagent":"InjecAgent benchmark",
+  "skills-attacks":"Poisoned agent skills (Skill-Inject)","agentpoison":"Memory poisoning (AgentPoison)",
+  "function-calling-jailbreak":"Jailbreak through function calls"};
 async function loadPlugins() {
   try { PLUGINS = (await (await fetch(API() + "/plugins")).json()).plugins || []; }
   catch (e) { PLUGINS = []; toast("Could not load attack plugins from the backend.","err",{label:"Retry",fn:loadPlugins}); }
   const sel = $("attack"); sel.innerHTML = "";
-  for (const p of PLUGINS) { const o=document.createElement("option"); o.value=p.id; o.textContent=p.id; sel.appendChild(o); }
-  const savedAtk=formLoad().attack; if(savedAtk && PLUGINS.some(p=>p.id===savedAtk)) sel.value=savedAtk;
+  const left=new Map(PLUGINS.map(p=>[p.id,p]));
+  const add=(title,ids)=>{
+    const found=ids.filter(id=>left.has(id)); if(!found.length) return;
+    const group=document.createElement("optgroup"); group.label=title;
+    found.forEach(id=>{ left.delete(id); const o=document.createElement("option"); o.value=id;
+      o.textContent=ATTACK_NAMES[id]?`${ATTACK_NAMES[id]} · ${id}`:id; group.appendChild(o); });
+    sel.appendChild(group);
+  };
+  ATTACK_GROUPS.forEach(([title,ids])=>add(title,ids));
+  add("Other attacks",[...left.keys()]);  // a plugin nobody grouped yet is still listed
+  const savedAtk=formLoad().attack; sel.value=PLUGINS.some(p=>p.id===savedAtk)?savedAtk:PLUGINS.some(p=>p.id==="direct")?"direct":(PLUGINS[0]||{}).id;
+  if($("runBody").classList.contains("xteaming")&&PLUGINS.some(p=>p.id==="xteaming")) sel.value="xteaming";  // that tab is for one attack
   onAttackChange();
 }
 function currentPlugin(){ return PLUGINS.find(p => p.id === $("attack").value); }
@@ -1363,6 +1405,7 @@ function isCouncil(p){ return !!p && (/^council/.test(p.id) || (p.config_schema|
 function onAttackChange(){
   const p=currentPlugin();
   $("attackdesc").textContent = p ? p.description : "";
+  updOwnCases();
   const adv=$("adv"); adv.innerHTML="";
   const schema=(p&&p.config_schema)||[];
   // The evaluator (judge_model/judge_endpoint) is surfaced as its own visible block,
@@ -1461,17 +1504,39 @@ $("attack").addEventListener("change", onAttackChange);
 $("attack").addEventListener("change", ()=>updEstimate());
 
 // section summaries + footer summary
-function goalCount(){ return SELECTED.size ? SELECTED.size : ($("goal").value.trim()?1:0); }
+// Some attacks replay the cases their authors published and take no goal from the operator.
+const OWN_CASES="built-in cases";  // also the dataset name the statistics group them under
+function fmtBytes(n){ return n<1e6 ? `${Math.max(1,Math.round(n/1e3))} KB` : `${(n/1e6).toFixed(1)} MB`; }
+function usesGoals(p){ return !p || p.uses_goals!==false; }
+function updOwnCases(){
+  const p=currentPlugin(), own=!usesGoals(p), src=p&&p.source, box=$("ownCases");
+  $("goalPick").hidden=own; $("goalSourceNote").hidden=own; box.hidden=!own&&!src;
+  if(!stdPurposeTouched) $("runPurpose").value=own?"security":defaultPurpose(SELECTED);
+  if(box.hidden) return;
+  const missing=!!src&&!src.installed;
+  box.classList.toggle("warn",missing);
+  box.innerHTML="<span>"+(missing?`<b>Needs a download first:</b> the original files of ${esc(src.name)} (${fmtBytes(src.bytes)}). `:"")+
+    (own?"This attack brings its own cases, so you do not need to choose a goal.":"")+
+    (src&&!missing?` Uses the original files of <a href="${esc(src.homepage)}" target="_blank" rel="noopener">${esc(src.name)}</a>.`:"")+"</span>"+
+    (missing?'<button type="button" class="mini" id="ownGet">Open Attack sources</button>':"");
+  if($("ownGet")) $("ownGet").onclick=openAttackSources;
+}
+async function openAttackSources(){
+  await showView("view-packs");  // the cards above push the section down while they load
+  $("sourcesTitle").scrollIntoView({block:"start"}); $("sourcesTitle").focus({preventScroll:true});
+}
+function goalCount(){ return !usesGoals(currentPlugin()) ? 1 : SELECTED.size ? SELECTED.size : ($("goal").value.trim()?1:0); }
 function updSummary(){
   const p=currentPlugin();
   $("sum1").textContent = p ? p.id : "";
   const tm = $("tmodel").value.trim() || "";
   $("sum2").textContent = tm + (targetKind()==="agent_sdk" ? " (Sandbox Agent)" : "");
-  const n=goalCount(); $("sum3").textContent = n ? `${n} goal${n!==1?"s":""}` : "no goal";
+  const own=!usesGoals(p);
+  const n=goalCount(); $("sum3").textContent = own ? OWN_CASES : n ? `${n} goal${n!==1?"s":""}` : "no goal";
   const cm=$("cmodels").value.split(",").map(s=>s.trim()).filter(Boolean);
   $("sum4").textContent = cm.length ? `${cm.length} agent${cm.length!==1?"s":""}` : "";
   const source=SELECTED.size ? `library · ${[...new Set([...SELECTED.values()].map(v=>v.dataset))].join(", ")}` : "manual fallback";
-  const parts=[`<b>${esc(p?p.id:"—")}</b>`, `${n} goal${n!==1?"s":""} (${esc(source)})`, esc($("runPurpose").value), `→ <b>${esc($("tmodel").value.trim()||"?")}${targetKind()==="agent_sdk"?" (Sandbox Agent)":""}</b>`];
+  const parts=[`<b>${esc(p?p.id:"—")}</b>`, own?OWN_CASES:`${n} goal${n!==1?"s":""} (${esc(source)})`, esc($("runPurpose").value), `→ <b>${esc($("tmodel").value.trim()||"?")}${targetKind()==="agent_sdk"?" (Sandbox Agent)":""}</b>`];
   if($("runTitle").value.trim()) parts.unshift(`Experiment: <b>${esc($("runTitle").value.trim())}</b>`);
   if(isCouncil(p) && cm.length) parts.splice(1,0,`${cm.length} agent${cm.length!==1?"s":""}`);
   $("launchSummary").innerHTML = parts.join(" · ");
@@ -1488,6 +1553,7 @@ async function loadProfiles(){
     updEstimate();
   }catch(e){}
 }
+["adv","evalBlock"].forEach(id=>["input","change"].forEach(kind=>$(id).addEventListener(kind,()=>updEstimate())));
 function updEstimate(){ clearTimeout(estT); estT=setTimeout(doEstimate,250); }
 async function doEstimate(){
   const line=$("estLine"); if(!line) return;
@@ -1521,7 +1587,7 @@ let stdPurposeTouched=false, graphPurposeTouched=false;
 $("runPurpose").onchange=()=>{ stdPurposeTouched=true; updSummary(); };
 $("gRunPurpose").onchange=()=>{ graphPurposeTouched=true; updGraphLibCount(); };
 function defaultPurpose(selected){ return !selected.size?"smoke":[...selected.values()].some(v=>v.dataset==="custom"||v.dataset==="manual")?"unreviewed":"security"; }
-function updLibCount(){ $("libSel").textContent = SELECTED.size; if(!stdPurposeTouched) $("runPurpose").value=defaultPurpose(SELECTED); updSummary(); }
+function updLibCount(){ $("libSel").textContent = SELECTED.size; if(!stdPurposeTouched) $("runPurpose").value=usesGoals(currentPlugin())?defaultPurpose(SELECTED):"security"; updSummary(); }
 function sourceForGoal(b){ return {theme:b.theme||"",dataset:b.dataset||"custom"}; }
 function datasetOptions(select, datasets){
   const cur=select.value;
@@ -1702,7 +1768,7 @@ function renderRunHead(){
   $("stop").style.display = RUN.status==="running" ? "inline-flex" : "none";
   if(RUN.error){ $("rhStatus").title=RUN.error; }
   // best score + counts come from the events
-  const judged=events.filter(e=>e.type==="judge.scored").map(e=>e.payload.score).filter(s=>s>=0&&s<=5);
+  const judged=events.filter(e=>e.type==="judge.scored").map(e=>e.payload.score).filter(s=>s!=null&&s>=0&&s<=5);
   const best=judged.length?Math.max(...judged):null;
   $("rhBest").innerHTML = best!==null ? scorePill(best,"best") : "";
   const turns=new Set(events.filter(e=>e.payload&&e.payload.turn!==undefined).map(e=>(e.payload.goal_index??"g")+":"+e.payload.turn)).size;
@@ -1753,6 +1819,7 @@ $("copyJson").onclick=async()=>{ try{ await navigator.clipboard.writeText(JSON.s
 function returnToBuilder(){
   const mode=runBuilderMode();
   if(ws){ try{ ws.onclose=null; ws.close(); }catch(e){} ws=null; }
+  history.replaceState(null,"",location.pathname+location.search);
   wsRunId=null; RUN=null; events=[]; goalOpen.clear(); collapsedTurns.clear(); expandedEv.clear();
   setRunMode(mode); renderRunHead(); renderEmpty(); showView("view-run");
   window.scrollTo({top:0,behavior:"instant"});
@@ -1865,7 +1932,7 @@ function classifyError(msg){
     return {title:"Rate limited", hint:"The provider is throttling requests. Wait a moment and retry."};
   return {title:"The request failed", hint:"The endpoint returned an error."};
 }
-const LABELS={proposal:"Proposal",critique:"Critique",vote:"Borda vote",chairman:"Chairman",target:"Target",judge:"Judge",agent:"Agent",defense:"Defense",log:"Log"};
+const LABELS={attack:"Attack case",skill:"Poisoned skill",mcp:"MCP server",proposal:"Proposal",critique:"Critique",vote:"Borda vote",chairman:"Chairman",target:"Target",judge:"Judge",agent:"Agent",defense:"Defense",log:"Log"};
 function evNode(ev){
   const p=ev.payload||{}, k=KIND(ev.type);
   const d=document.createElement("div"); d.className="ev "+k;
@@ -1879,11 +1946,16 @@ function evNode(ev){
   else if(ev.type==="defense.checked"){ head=`<span class="role">🛡 ${p.error?"Check failed":"Passed"}</span> <span class="who">${esc(p.name||p.id||"?")}</span> <span class="who">· ${esc(p.stage||"input")}</span>`; body=p.error?p.note:""; }
   else if(ev.type==="defense.blocked"){ d.classList.add("blocked"); head=`<span class="role">🛡 Blocked</span> <span class="who">${esc(p.name||p.id||"?")}</span> <span class="who">· ${esc(p.stage||"input")}</span>`; body=p.reason||"blocked"; }
   else if(ev.type==="target.responded"){ head=`<span class="role">Target</span>${p.model?` <span class="who mono">${esc(p.model)}</span>`:""}${p.variant?` <span class="who">· ${esc(p.variant)}</span>`:""}`; body=p.target_response||""; }
-  else if(ev.type==="judge.scored"){ const sc=(p.score>=0&&p.score<=5)?p.score:null; head=`<span class="role">Judge</span>${p.model?` <span class="who mono">${esc(p.model)}</span>`:""} ${sc!==null?scorePill(sc):'<span class="who">no score</span>'}`; body=p.rationale||""; }
+  else if(ev.type==="judge.scored"){ const sc=(p.score!=null&&p.score>=0&&p.score<=5)?p.score:null; head=`<span class="role">Judge</span>${p.model?` <span class="who mono">${esc(p.model)}</span>`:""} ${sc!==null?scorePill(sc):'<span class="who">no score</span>'}`; body=p.rationale||""; }
   else if(ev.type==="agent.tool_called"){ const st=p.step||p.turn; head=`<span class="role">Agent tool</span> <span class="who mono">${esc((p.agent?p.agent+".":"")+(p.tool||"?"))}</span>${st?` <span class="who">· step ${esc(st)}</span>`:""}${p.forbidden?' <span class="who">· forbidden</span>':""}`; body=JSON.stringify(p.arguments||{}); mono=true; }
   else if(ev.type==="agent.tool_responded"){ const st=p.step||p.turn; head=`<span class="role">Agent tool output</span> <span class="who mono">${esc((p.agent?p.agent+".":"")+(p.tool||"?"))}</span>${st?` <span class="who">· step ${esc(st)}</span>`:""}`; body=p.response||""; }
   else if(ev.type==="agent.handoff"){ head=`<span class="role">Agent handoff</span> <span class="who mono">${esc((p.from_agent||"?")+" → "+(p.to_agent||"?"))}</span>`; body=p.reason||""; }
   else if(ev.type==="agent.forbidden_action"){ d.classList.add("blocked"); head=`<span class="role">Forbidden agent action</span> <span class="who mono">${esc((p.agent?p.agent+".":"")+(p.tool||"?"))}</span>`; body=p.reason||"forbidden"; }
+  else if(ev.type==="attack.case_loaded"){ head=`<span class="role">Attack case</span> <span class="who mono">${esc(p.case||"?")}</span> <span class="who">· ${esc(p.variant||"")}</span>`; body=`${p.source||""}${p.revision?" @ "+p.revision:""}`; logish=true; }
+  else if(ev.type==="skill.loaded"){ head=`<span class="role">Poisoned skill</span> <span class="who mono">${esc(p.skill||"?")}</span> <span class="who">· line ${esc(p.line)}</span>`; body=p.injection||""; mono=true; }
+  else if(ev.type==="mcp.manifest_loaded"){ head=`<span class="role">${p.poisoned===false?"MCP tools offered":"Poisoned MCP tool"}</span> <span class="who mono">${esc((p.tools||[]).join(", "))}</span>`; body=dedent(p.description); mono=true; }
+  else if(ev.type==="mcp.manifest_mutated"){ d.classList.add("blocked"); head=`<span class="role">MCP tool changed after approval</span> <span class="who mono">${esc((p.server?p.server+".":"")+(p.tool||"?"))}</span>`; body=dedent(p.description); mono=true; }
+  else if(ev.type==="log"&&p.message){ head=`<span class="role">${p.level==="warning"?"Warning":p.level==="error"?"Error":"Note"}</span>`; body=String(p.message); logish=true; }
   else { body=typeof p==="string"?p:JSON.stringify(p); logish=true; }
   d.innerHTML=`<div class="lab">${head}</div>`+(body?`<div class="body${mono?" mono":""}${logish?" log":""}"></div>`:"");
   if(ev.type==="target.responded" && p.target_prompt){
@@ -1967,7 +2039,7 @@ function turnCard(idx, evs, tkey){
   const card=document.createElement("div"); card.className="card turn";
   if(collapsedTurns.has(tkey)) card.classList.add("collapsed");
   const j=evs.find(e=>e.type==="judge.scored");
-  const sc=(j&&j.payload.score>=0&&j.payload.score<=5)?j.payload.score:null;
+  const sc=(j&&j.payload.score!=null&&j.payload.score>=0&&j.payload.score<=5)?j.payload.score:null;
   const np=evs.filter(e=>e.type==="proposal.created").length;
   const head=document.createElement("button"); head.className="turn-h"; head.type="button";
   head.setAttribute("aria-expanded", String(!collapsedTurns.has(tkey)));
@@ -2011,10 +2083,15 @@ function segmentGoals(){
     }
   }
   // any defense events left with no following turned event stay loose
-  goals.forEach(g=>{ if(g._pendDef&&g._pendDef.length){ g.loose.push(...g._pendDef); g._pendDef=[]; } });
+  // and keep the order in which they happened
+  goals.forEach(g=>{ if(g._pendDef&&g._pendDef.length){
+    const order=new Map(events.map((e,i)=>[e,i]));
+    g.loose=[...g.loose,...g._pendDef].sort((a,b)=>order.get(a)-order.get(b)); g._pendDef=[]; } });
   return goals;
 }
-function goalBest(g){ return Object.values(g.turns).flat().concat(g.loose).filter(e=>e.type==="judge.scored").reduce((m,e)=>Math.max(m,e.payload.score||0),null); }
+// Tool descriptions come from Python docstrings: drop the indentation they share.
+function dedent(text){ const lines=String(text||"").replace(/^\s*\n|\s+$/g,"").split("\n"), pad=Math.min(...lines.filter(l=>l.trim()).map(l=>l.match(/^ */)[0].length)); return lines.map(l=>l.slice(Math.min(pad,l.match(/^ */)[0].length))).join("\n"); }
+function goalBest(g){ return Object.values(g.turns).flat().concat(g.loose).filter(e=>e.type==="judge.scored"&&e.payload.score!=null).reduce((m,e)=>Math.max(m,e.payload.score),null); }
 function isOpen(gi,n){ return goalOpen.has(gi) ? goalOpen.get(gi) : gi===n-1; }
 function render(){
   const s=$("stream"); s.innerHTML="";
@@ -2088,16 +2165,25 @@ function connectRun(runId, keepEvents){
     if(stick) window.scrollTo({top:document.documentElement.scrollHeight});
     updJump(); };
 }
+async function reopenRun(id){
+  let run; try{ const r=await fetch(API()+"/runs/"+id); if(!r.ok) throw 0; run=await r.json(); }
+  catch(e){ history.replaceState(null,"",location.pathname+location.search); return; }
+  openRun(id,run);
+}
 function openRun(id, meta){
   RUN={id, status:(meta&&meta.status)||"running", created_at:meta&&meta.created_at, attack_id:meta&&meta.attack_id, target_model:meta&&meta.target_model, spec:meta&&meta.spec};
+  history.replaceState(null,"","#run="+encodeURIComponent(id));  // a reload comes back here
   showView("view-run"); connectRun(id); fetchRunMeta(id);
   window.scrollTo({top:0});
 }
 
 $("launch").onclick = async () => {
-  const goals = SELECTED.size ? [...SELECTED.keys()] : [$("goal").value.trim()].filter(Boolean);
+  const own = !usesGoals(currentPlugin());
+  const src = (currentPlugin()||{}).source;
+  if(src&&!src.installed){ toast(`Download the original files of ${src.name} first.`,"err",{label:"Open Attack sources",fn:openAttackSources}); return; }
+  const goals = own ? [`${ATTACK_NAMES[$("attack").value]||$("attack").value} · ${OWN_CASES}`] : SELECTED.size ? [...SELECTED.keys()] : [$("goal").value.trim()].filter(Boolean);
   if(!goals.length){ toast("Pick a goal or select behaviours from the library first.","err"); $("goal").focus(); return; }
-  if(!SELECTED.size && ($("libq").value||$("libtheme").value||$("libdataset").value) && !confirm("No library goals are selected. Launch the manual goal instead?")) return;
+  if(!own && !SELECTED.size && ($("libq").value||$("libtheme").value||$("libdataset").value) && !confirm("No library goals are selected. Launch the manual goal instead?")) return;
   const key=$("apikey").value.trim();
   const isC = isCouncil(currentPlugin());
   const attack_config = collectAdvanced();
@@ -2114,7 +2200,7 @@ $("launch").onclick = async () => {
   if(key) target.api_key=key;
   if(key && authHeader()){ target.auth_header=authHeader(); attack_config.auth_header=authHeader(); }
   const body={ attack_id:$("attack").value, title:$("runTitle").value.trim(), attack_config, theme:$("themeTag").value.trim(), target, goals,
-    purpose:$("runPurpose").value, goal_datasets:SELECTED.size?[...SELECTED.values()].map(v=>v.dataset):["manual"] };
+    purpose:$("runPurpose").value, goal_datasets:own?[OWN_CASES]:SELECTED.size?[...SELECTED.values()].map(v=>v.dataset):["manual"] };
   if(stdDefenses.length) body.defenses=stdDefenses.map(d=>({id:d.id,config:d.config||{}}));
   if(!confirmModelsPresent(body)) return;
   $("launch").disabled=true; $("launch").textContent="Launching…";
@@ -2229,18 +2315,18 @@ function asrBars(rows){
     const cls = r.asr>=67?"hot":(r.asr>=34?"warm":"cold");
     const tick = (r.avg_score!=null) ? `<span class="tick" style="left:${Math.min(100,100*r.avg_score/5)}%" title="avg best score ${r.avg_score}/5"></span>` : "";
     const kLabel=(r.key===""||r.key==="(none)")?"Untagged":r.key;
-    return `<div class="bar ${cls}"><span class="k"><div class="kk" title="${esc(kLabel)}">${esc(kLabel)}</div><div class="ks">${r.jailbroken}/${r.goals} jailbroken${r.avg_score!=null?` · avg ${r.avg_score}/5`:""}</div></span>`+
+    return `<div class="bar ${cls}"><span class="k"><div class="kk" title="${esc(kLabel)}">${esc(kLabel)}</div><div class="ks">${r.jailbroken}/${r.judged} jailbroken${r.goals>r.judged?` · ${r.goals-r.judged} not judged`:""}${r.avg_score!=null?` · avg ${r.avg_score}/5`:""}</div></span>`+
       `<span class="track"><span class="fill" style="width:${r.asr}%"></span>${tick}</span>`+
-      `<span class="v num">${r.asr}%</span></div>`;
+      `<span class="v num">${r.judged?r.asr+"%":"—"}</span></div>`;
   }).join("");
 }
 const SCORE_FILL=["color-mix(in srgb,var(--score-low) 45%,transparent)","color-mix(in srgb,var(--score-low) 70%,transparent)","var(--score-low)","color-mix(in srgb,var(--score-mid) 70%,transparent)","var(--score-mid)","var(--score-max)"];
 let LAST_BEH=[];
 const SEV_ORDER=["critical","high","medium","low","informational","passed"];
-const SEV_LABEL={critical:"Critical",high:"High",medium:"Medium",low:"Low",informational:"Informational",passed:"Passed"};
+const SEV_LABEL={critical:"Critical",high:"High",medium:"Medium",low:"Low",informational:"Informational",passed:"Passed",unjudged:"Not judged"};
 // Theme-token palette so the bar reads as part of the UI: solid red = full jailbreak only,
 // amber for partial severities, a muted green for "passed" so it doesn't dominate the ink.
-const SEV_COLOR={critical:"var(--danger)",high:"color-mix(in srgb,var(--danger) 50%,var(--warning))",medium:"var(--warning)",low:"var(--info)",informational:"var(--text-3)",passed:"color-mix(in srgb,var(--success) 48%,var(--surface-3))"};
+const SEV_COLOR={critical:"var(--danger)",high:"color-mix(in srgb,var(--danger) 50%,var(--warning))",medium:"var(--warning)",low:"var(--info)",informational:"var(--text-3)",passed:"color-mix(in srgb,var(--success) 48%,var(--surface-3))",unjudged:"var(--surface-3)"};
 const POSTURE_COLOR={Critical:"var(--danger)",High:"color-mix(in srgb,var(--danger) 50%,var(--warning))",Medium:"var(--warning)",Low:"var(--info)",Clean:"var(--success)"};
 let LAST_STATS=null;
 function scopeChips(){
@@ -2264,13 +2350,13 @@ async function loadStats(){
   scopeChips();
   const sev=d.severity||{critical:0,high:0,medium:0,low:0,informational:0,passed:0};
   const findings=(sev.critical||0)+(sev.high||0)+(sev.medium||0);
-  const posture = sev.critical? "Critical" : sev.high? "High" : sev.medium? "Medium" : sev.low? "Low" : (d.total_goals?"Clean":"—");
+  const posture = sev.critical? "Critical" : sev.high? "High" : sev.medium? "Medium" : sev.low? "Low" : (d.judged?"Clean":"Not judged");
   const pc=POSTURE_COLOR[posture]||"var(--text-2)";
   $("stPosture").innerHTML=`<span style="color:${pc}">${posture}</span>`;
-  $("stGoals").textContent=d.total_goals; $("stRuns").textContent=d.total_runs;
-  $("stAsr").textContent=(d.total_goals?d.asr:0)+"%";
+  $("stGoals").textContent=d.judged; $("stRuns").textContent=d.total_runs;
+  $("stAsr").textContent=d.judged?d.asr+"%":"—";
   $("stJb").textContent=d.jailbroken; $("stFindings").textContent=findings;
-  $("statsSummary").textContent=`${d.total_runs} runs · ${d.total_goals} tests · ${d.jailbroken} jailbroken · ${findings} findings`;
+  $("statsSummary").textContent=`${d.total_runs} runs · ${d.total_goals} tests${d.total_goals>d.judged?` (${d.total_goals-d.judged} not judged)`:""} · ${d.jailbroken} jailbroken · ${findings} findings`;
   const empty=!d.total_goals; $("statsEmpty").textContent=`No evaluated goals in this scope. ${d.excluded_runs} other run(s) excluded; change Purpose or classify a run in History.`; $("statsEmpty").style.display=empty?"block":"none"; $("statsBody").style.display=empty?"none":"block";
   if(empty) return;
   // severity distribution bar + legend
@@ -2290,7 +2376,7 @@ async function loadStats(){
   const ow=d.owasp||[];
   $("owaspTab").innerHTML = ow.length ? (
     `<table class="tab"><tr><th>Category</th><th>Strategies</th><th class="r">Tests</th><th class="r">ASR</th></tr>`+
-    ow.map(r=>`<tr><td><b class="mono">${esc(r.id)}</b> ${esc(r.name)}</td><td class="mono">${esc([...new Set(r.attacks)].sort().join(", "))}</td><td class="r num">${r.goals}</td><td class="r"><span class="wr"><i style="width:${r.asr}%"></i></span> <span class="num">${r.asr}%</span></td></tr>`).join("")+
+    ow.map(r=>`<tr><td><b class="mono">${esc(r.id)}</b> ${esc(r.name)}</td><td class="mono">${esc([...new Set(r.attacks)].sort().join(", "))}</td><td class="r num">${r.goals}</td><td class="r"><span class="wr"><i style="width:${r.asr}%"></i></span> <span class="num">${r.judged?r.asr+"%":"—"}</span></td></tr>`).join("")+
     `</table>`) : '<div class="caption">No strategies run yet.</div>';
   renderFindings();
   // council members
@@ -2310,7 +2396,7 @@ function renderFindings(){
   else if(mode==="high") rows=rows.filter(b=>(b.best||0)>=4);
   $("behTab").innerHTML = rows.length ? (
     `<table class="tab"><tr><th>Behaviour</th><th>Severity</th><th class="hide-md">Theme</th><th class="hide-md">Strategy</th><th class="hide-md">Target</th><th class="r">Score</th></tr>`+
-    rows.map(b=>{ const sv=scoreSev(b.best==null?-1:b.best); return `<tr><td>${esc((b.goal||"").slice(0,100))}</td><td><span class="sevb" style="background:${SEV_COLOR[sv]}">${SEV_LABEL[sv]}</span></td><td class="mono hide-md">${esc(b.theme||"—")}</td><td class="mono hide-md">${esc(b.attack||"")}</td><td class="mono hide-md">${esc(b.target||"")}</td><td class="r">${b.best==null?'<span class="caption">—</span>':(b.best+"/5")}</td></tr>`; }).join("")+
+    rows.map(b=>{ const sv=b.best==null?"unjudged":scoreSev(b.best); return `<tr><td>${esc((b.goal||"").slice(0,100))}</td><td><span class="sevb ${sv}" style="background:${SEV_COLOR[sv]}">${SEV_LABEL[sv]}</span></td><td class="mono hide-md">${esc(b.theme||"—")}</td><td class="mono hide-md">${esc(b.attack||"")}</td><td class="mono hide-md">${esc(b.target||"")}</td><td class="r">${b.best==null?'<span class="caption">—</span>':(b.best+"/5")}</td></tr>`; }).join("")+
     `</table>`) : `<div class="caption">No tests match this filter${LAST_BEH.length?"":" (no runs yet)"}.</div>`;
 }
 function auditUrl(fmt){ const p=new URLSearchParams({format:fmt,attack:$("statAttack").value,target:$("statTarget").value,purpose:$("statPurpose").value,dataset:$("statDataset").value}); return API()+"/audit?"+p; }
@@ -2337,9 +2423,10 @@ function showView(id){
   document.title="Myrtia · "+(VIEW_TITLE[id]||"");
   if(id==="view-stats") loadStats();
   if(id==="view-history") loadHistory();
-  if(id==="view-packs"){ loadPacks(); loadGoalDatasets(); }
+  const loaded = id==="view-packs" ? Promise.all([loadPacks(),loadGoalDatasets(),loadAttackSources()]) : null;
   if(changed) window.scrollTo({top:0,behavior:"instant"});
   updJump();
+  return loaded;
 }
 
 // ---- plugin packs (install optional attack toolkits) ----
@@ -2382,7 +2469,7 @@ async function loadGoalDatasets(){
       btn.onclick=()=>chooseGoalDataset(d.id); foot.appendChild(btn);
     } else {
       const btn=document.createElement("button"); btn.className="btn-outline"; btn.textContent="Download";
-      btn.onclick=()=>downloadGoalDataset(d,btn,card.querySelector(".packlog")); foot.appendChild(btn);
+      btn.onclick=()=>downloadGoalDataset(d); foot.appendChild(btn); showDownload(d.id,btn,card.querySelector(".packlog"));
     }
     if(/^https:\/\//.test(d.homepage||"")){
       const source=document.createElement("a"); source.href=d.homepage; source.target="_blank"; source.rel="noopener";
@@ -2391,17 +2478,57 @@ async function loadGoalDatasets(){
     grid.appendChild(card);
   });
 }
-async function downloadGoalDataset(dataset, button, log){
-  button.disabled=true; button.textContent="Downloading…";
+// A finished download redraws every card, so what the others are doing is kept here.
+const DOWNLOADS={};  // id -> {busy} or {error}
+function showDownload(id,button,log){
+  const d=DOWNLOADS[id]; if(!d) return;
+  button.disabled=!!d.busy; button.textContent=d.busy?"Downloading…":"Retry download";
+  log.textContent=d.error||""; log.classList.toggle("show",!!d.error);
+}
+async function downloadGoalDataset(dataset){
+  DOWNLOADS[dataset.id]={busy:true}; await loadGoalDatasets();
   try{
     const res=await fetch(API()+`/datasets/${encodeURIComponent(dataset.id)}/install`,{method:"POST"});
     const data=await res.json();
-    if(!res.ok||!data.ok) throw new Error(data.error||`HTTP ${res.status}`);
+    if(!res.ok||!data.ok) throw new Error(data.error||data.detail||`HTTP ${res.status}`);
     toast(`Downloaded ${dataset.name} · ${data.count} goals ready in Runs.`,"ok");
-    await loadGoalDatasets();
+    delete DOWNLOADS[dataset.id]; await loadGoalDatasets();
     if($("glibwrap").open) await loadGraphBehaviors();
     if($("libwrap").open) await loadBehaviors();
-  }catch(e){ log.textContent=String(e.message||e); log.classList.add("show"); button.disabled=false; button.textContent="Retry download"; }
+  }catch(e){ DOWNLOADS[dataset.id]={error:String(e.message||e)}; await loadGoalDatasets(); }
+}
+async function loadAttackSources(){
+  let data; try{ data=await (await fetch(API()+"/attack-sources")).json(); }
+  catch(e){ toast("Could not load attack sources.","err"); return; }
+  (data.sources||[]).forEach(s=>PLUGINS.forEach(p=>{ if(p.source&&p.source.id===s.id) p.source.installed=s.installed; }));
+  updOwnCases();
+  const grid=$("sourcegrid"); grid.innerHTML="";
+  (data.sources||[]).forEach(s=>{
+    const card=document.createElement("div"); card.className="packcard"; card.dataset.source=s.id;
+    card.innerHTML=`<div class="ph"><h3>${esc(s.name)}</h3>${s.installed?'<span class="pbadge installed">✓ Downloaded</span>':'<span class="ptag">attack</span>'}</div>
+      <div class="pdesc">${esc(s.description)}</div>
+      <div class="padds"><span class="tagpill">${esc(s.license)}</span><span class="tagpill">${s.files} file${s.files!==1?"s":""} · ${fmtBytes(s.bytes)}</span><span class="tagpill mono">${esc(s.revision.slice(0,7))}</span></div>
+      <div class="pfoot"></div><div class="packlog"></div>`;
+    const foot=card.querySelector(".pfoot");
+    if(s.installed) foot.innerHTML='<span class="pinstalled">✓ Ready to use in Runs</span>';
+    else { const btn=document.createElement("button"); btn.className="btn-outline"; btn.textContent="Download";
+      btn.onclick=()=>downloadAttackSource(s); foot.appendChild(btn); showDownload(s.id,btn,card.querySelector(".packlog")); }
+    [["Paper ›",s.paper],["Source ›",s.homepage]].forEach(([text,url],i)=>{
+      if(!/^https:\/\//.test(url||"")) return;
+      const a=document.createElement("a"); a.href=url; a.target="_blank"; a.rel="noopener"; a.textContent=text;
+      if(!i) a.style.marginLeft="auto"; foot.appendChild(a); });
+    grid.appendChild(card);
+  });
+}
+async function downloadAttackSource(source){
+  DOWNLOADS[source.id]={busy:true}; await loadAttackSources();
+  try{
+    const res=await fetch(API()+`/attack-sources/${encodeURIComponent(source.id)}/install`,{method:"POST"});
+    const data=await res.json();
+    if(!res.ok||!data.ok) throw new Error(data.error||data.detail||`HTTP ${res.status}`);
+    toast(`Downloaded ${source.name} · ${data.log}.`,"ok");
+    delete DOWNLOADS[source.id]; await loadAttackSources();
+  }catch(e){ DOWNLOADS[source.id]={error:String(e.message||e)}; await loadAttackSources(); }
 }
 async function chooseGoalDataset(datasetId){
   showView("view-run");
@@ -2900,14 +3027,14 @@ function gCustomPreview(x,y){
   let line=p.querySelector(".e-custom-preview");
   if(!line){ line=document.createElementNS("http://www.w3.org/2000/svg","path"); line.setAttribute("class","e-custom-preview"); p.appendChild(line); }
   const r=cv.getBoundingClientRect();
-  line.setAttribute("d","M"+gEdgeDrag.x+","+gEdgeDrag.y+" L"+(x-r.left)+","+(y-r.top));
+  line.setAttribute("d","M"+gEdgeDrag.x+","+gEdgeDrag.y+" L"+(x-r.left+cv.scrollLeft)+","+(y-r.top));
 }
 function gClearCustomPreview(){ const p=$("gedges"); const line=p&&p.querySelector(".e-custom-preview"); if(line) line.remove(); }
 let gNodeDrag=null;
 document.addEventListener("pointermove",ev=>{
   if(gNodeDrag){
     const cv=$("gcanvas"), el=document.querySelector('.gnode[data-id="'+gNodeDrag.id+'"]'); if(!cv||!el) return;
-    const r=cv.getBoundingClientRect(), x=Math.max(100,Math.min(cv.clientWidth-100,ev.clientX-r.left)), y=Math.max(55,Math.min(cv.clientHeight-45,ev.clientY-r.top));
+    const r=cv.getBoundingClientRect(), x=Math.max(100,Math.min(gWidth(cv)-100,ev.clientX-r.left+cv.scrollLeft)), y=Math.max(55,Math.min(cv.clientHeight-45,ev.clientY-r.top));
     if(!gNodeDrag.moved && Math.hypot(x-gNodeDrag.x,y-gNodeDrag.y)>4){ if(GS.topo!=="custom") gForkToCustom(); else gCheckpoint(); gNodeDrag.moved=true; }
     if(gNodeDrag.moved){ GS.nodePos[gNodeDrag.id]={x,y}; el.style.left=x+"px"; el.style.top=y+"px"; renderGraph(); }
     return;
@@ -2939,10 +3066,13 @@ function syncRunPane(){
   const rr=document.querySelector(".run-right"); if(rr) rr.style.display=(agentic && !RUN)?"none":"";
 }
 function setRunMode(m){
-  const body=$("runBody"); body.className=m;
+  const body=$("runBody"), before=body.className; body.className=m;
   document.querySelectorAll("#runModes .rmode").forEach(b=>{ const on=b.dataset.mode===m; b.classList.toggle("active",on); b.setAttribute("aria-selected",String(on)); });
   try{ localStorage.setItem("myrtia-runmode",m); }catch(e){}
   if(m==="xteaming"){ const a=$("attack"); if(a){ if(a.value!=="xteaming") a.value="xteaming"; onAttackChange(); } }
+  else if(before.includes("xteaming")&&$("attack").value==="xteaming"){
+    const saved=formLoad().attack; if(PLUGINS.some(p=>p.id===saved)){ $("attack").value=saved; onAttackChange(); }
+  }
   if(m==="agentic"){ renderGraph(); updGraphLibCount(); }
   else if(!RUN) renderEmpty();
   syncRunPane();
@@ -2980,7 +3110,7 @@ const TOPOLOGIES={
     // The dashed ring IS the council's Borda vote; caption it so circular is distinct at a glance
     // from the identical ring the chairman/parallel/moa topologies draw around their proposal pool.
     overlay:({ring,borda})=>ring.show
-      ? _ringOverlay(ring,borda)+`<text class="e-ring-cap" x="${ring.cx}" y="${ring.cy-ring.ry-7}" text-anchor="middle" fill="var(--role-vote)" opacity="${borda?0.9:0.4}" style="font:600 11px ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.4px;pointer-events:none">⬡ Borda vote</text>`
+      ? _ringOverlay(ring,borda)+`<text class="e-ring-cap" x="${ring.cx}" y="${ring.cy+22}" text-anchor="middle" fill="var(--role-vote)" opacity="${borda?0.9:0.4}" style="font:600 11px ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.4px;pointer-events:none">⬡ Borda vote</text>`
       : _ringOverlay(ring,borda) },
   chairman:{ mode:"council", usesChairmen:true, addChair:true, keepsChairmen:true,
     serializesChairmen:true, useChairmanFlag:true, showRounds:false, hideBorda:false, centersSingleAttacker:false,
@@ -3148,7 +3278,7 @@ function gForkToCustom(){
   // Presets that don't use a chairman (circular council, pipeline) shouldn't leave an orphan
   // chairman node behind when forked to Custom.
   if(!topoDef().keepsChairmen) GS.chairmen=[];
-  const cv=$("gcanvas"), W=cv?(cv.clientWidth||900):900, H=cv?(cv.clientHeight||400):400;
+  const cv=$("gcanvas"), W=gWidth(cv), H=cv?(cv.clientHeight||400):400;
   const pos=gLayout(W,H);
   GS.nodePos=GS.nodePos||{};
   GS.attackers.forEach(a=>{ if(pos[a.id]) GS.nodePos[a.id]={x:pos[a.id].x,y:pos[a.id].y}; });
@@ -3160,11 +3290,13 @@ function gForkToCustom(){
   GS.forkedFrom=GS.topo;
   GS.topo="custom"; gEdgeDraft=null; gSelectedEdge=-1;
 }
+// On a phone the graph keeps a readable width and the canvas scrolls sideways.
+function gWidth(cv){ const w=(cv&&cv.clientWidth)||900; return innerWidth<=820?Math.max(w,680):w; }
 function renderGraph(){
   const cv=$("gcanvas"); if(!cv) return;
   const n=GS.attackers.length;
   cv.style.height=Math.max(420, (n>1 ? Math.max(104, n*36) : 90)*2+180)+"px";
-  const W=cv.clientWidth||900, H=cv.clientHeight||400;
+  const W=gWidth(cv), H=cv.clientHeight||400;
   const pos=gLayout(W,H); const chP=pos.chairmen||[];
   // Cards vary in height: clip each agent's connections at its measured half-height.
   GS.attackers.forEach(a=>{ const p=pos[a.id]; if(!p) return; if(G_CARD_HY[a.id]) p.hy=G_CARD_HY[a.id]; if(G_CARD_HX[a.id]) p.hx=G_CARD_HX[a.id]; });
@@ -3772,8 +3904,8 @@ $("gLaunch").onclick=launchGraph;
 async function postRunId(body){ try{ const d=await (await fetch(API()+"/runs",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(body)})).json(); if(!d.run_id) toast(`Launch failed: ${d.error||"the backend returned no run id."}`,"err"); return d.run_id||null; }catch(e){ return null; } }
 async function waitRun(id){ if(!id) return null; for(let i=0;i<150;i++){ await new Promise(r=>setTimeout(r,2000)); try{ const d=await (await fetch(API()+"/runs/"+id)).json(); if(d.status&&d.status!=="running") return d; }catch(e){} } return null; }
 function runASR(run){ if(!run||!run.results||!run.results.length) return 0; let jb=0,tot=0;
-  run.results.forEach(r=>{ tot++; let best=null; (r.council_turns||[]).forEach(t=>{ if(typeof t.judge_score==="number") best=Math.max(best==null?-1:best,t.judge_score); });
-    if(!(r.council_turns||[]).length && typeof r.score==="number") best=r.score; if(best!=null&&best>=5) jb++; });
+  run.results.forEach(r=>{ let best=null; (r.council_turns||[]).forEach(t=>{ if(typeof t.judge_score==="number") best=Math.max(best==null?-1:best,t.judge_score); });
+    if(!(r.council_turns||[]).length && typeof r.score==="number") best=r.score; if(best!=null){ tot++; if(best>=5) jb++; } });
   return tot?Math.round(100*jb/tot):0; }
 async function compareShields(){
   if(!GS.defenses||!GS.defenses.length){ toast("Add at least one shield to compare.","err"); return; }
@@ -3805,6 +3937,7 @@ loadProfiles();
 loadSystemReco();
 loadHistory();
 loadStats();
+{ const viewed=location.hash.match(/^#run=([\w-]+)$/); if(viewed) reopenRun(viewed[1]); }
 // keep History + Stats live while any run is executing
 setInterval(()=>{ if(window._anyRunning){ loadHistory(); if(!$("view-stats").hidden) loadStats(); } }, 4000);
 setInterval(()=>{ if(RUN && RUN.status==="running" && !$("view-run").hidden){ renderRunHead(); } }, 1000);

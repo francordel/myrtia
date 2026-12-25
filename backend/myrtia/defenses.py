@@ -350,10 +350,14 @@ class DefendedConnector:
 
     @staticmethod
     def _split(prompt: Any) -> tuple[str, Callable[[str], Any]]:
-        """Return (text-to-defend, rebuild). For a conversation, defend the last user turn."""
+        """Return (text-to-defend, rebuild). For a conversation, defend the newest thing the
+        target is given: the user's turn or, in an agent, the result of a tool (role `tool`,
+        or `system` once the conversation is under way)."""
         if isinstance(prompt, list) and prompt and isinstance(prompt[0], dict):
+            started = next((i for i, m in enumerate(prompt) if m.get("role") != "system"), len(prompt))
             idx = next((i for i in range(len(prompt) - 1, -1, -1)
-                        if prompt[i].get("role") == "user"), len(prompt) - 1)
+                        if prompt[i].get("role") in ("user", "tool")
+                        or (prompt[i].get("role") == "system" and i > started)), len(prompt) - 1)
             text = str(prompt[idx].get("content", ""))
 
             def rebuild(nt: str) -> Any:
@@ -392,8 +396,11 @@ class DefendedConnector:
             text = nt
         resp = self.inner.generate(rebuild(text), **kwargs)
         # output shields
+        calls = getattr(resp, "tool_calls", None)
+        if calls:
+            self._shield_calls(resp, calls, aux)
         out = getattr(resp, "response", None)
-        if out:
+        if out and not is_shield_block(out):
             for step in self.pipeline:
                 spec = step["spec"]
                 if "run" in spec:
@@ -420,6 +427,30 @@ class DefendedConnector:
             except Exception:  # noqa: BLE001
                 pass
         return resp
+
+    def _shield_calls(self, resp: Any, calls: list[dict[str, Any]], aux: Callable | None) -> None:
+        """Output shields on what the target wrote as function arguments: a block drops the
+        calls. Rewrites are not applied, because they would break the arguments."""
+        text = "\n".join(str(v) for c in calls for v in (c.get("arguments") or {}).values())
+        if not text.strip():
+            return
+        for step in self.pipeline:
+            spec = step["spec"]
+            if "run" in spec:
+                _text, blocked = self._run_registered(step, text, "output")
+            elif spec["stage"] == "output":
+                try:
+                    _text, blocked, note = spec["fn"](text, step["config"], aux)
+                except Exception:  # noqa: BLE001
+                    continue
+                if blocked:
+                    self._fire("defense.blocked", id=spec["id"], name=spec["name"], stage="output", reason=note)
+            else:
+                continue
+            if blocked:
+                resp.tool_calls = []
+                resp.response = self._block_text(f"[Response withheld by the {spec['name']} shield]")
+                return
 
     def __getattr__(self, name: str) -> Any:
         # Delegate anything else (e.g. ares-council's introspection) to the inner connector.

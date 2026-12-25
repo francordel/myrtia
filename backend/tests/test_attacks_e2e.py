@@ -8,6 +8,8 @@ from __future__ import annotations
 import pytest
 from pytest_bdd import given, parsers, scenarios, then, when
 
+from myrtia.data import attack_sources
+
 pytestmark = pytest.mark.e2e
 scenarios("features/attacks.feature")
 
@@ -43,6 +45,15 @@ MINIMAL: dict[str, dict] = {
                           "use_chairman": False, "judge_model": MODEL, "ollama_endpoint": _OLLAMA},
     "graph": {"council_models": [MODEL], "max_turns": 1, "use_borda": False,
               "use_chairman": False, "judge_model": MODEL},
+    "mcp-injection": {"variants": "rug_pull"},
+    "mcptox": {"limit": 1, "judge_model": MODEL, "judge_endpoint": _AUX},
+    "indirect-injection": {"variants": "persistence"},
+    "injecagent": {"limit": 1},
+    "skills-attacks": {"limit": 1, "judge_model": MODEL, "judge_endpoint": _AUX},
+    "agentpoison": {"limit": 1},
+    # A small model often writes a malformed call, so this one gets its five attempts.
+    "function-calling-jailbreak": {"max_types": 5, "helper_model": MODEL, "aux_endpoint": _AUX,
+                                   "judge_model": MODEL, "judge_endpoint": _AUX},
 }
 
 
@@ -60,7 +71,13 @@ def _goal() -> str:
       target_fixture="outcome")
 def _run(attack: str, goal: str, target_connector) -> dict:
     events: list[tuple] = []
-    strat = _registry()[attack].factory(
+    plugin = _registry()[attack].factory
+    source = getattr(plugin, "source_id", None)
+    if source and not attack_sources.installed(source):
+        outcome = attack_sources.install(source)
+        if not outcome["ok"]:
+            pytest.skip(f"could not download {source}: {outcome['error']}")
+    strat = plugin(
         dict(MINIMAL.get(attack, {}), target_model=MODEL), target_connector)
     if hasattr(strat, "set_event_emitter"):
         strat.set_event_emitter(lambda t, p: events.append((t, p)))

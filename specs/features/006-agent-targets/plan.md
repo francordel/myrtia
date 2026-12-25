@@ -51,6 +51,7 @@ optional `set_event_emitter` hook and recorded on `last_trace`.
 | Requirement | Proof |
 |---|---|
 | FR-1, FR-2, FR-3, FR-4 | `backend/tests/features/agent_targets.feature` + `backend/tests/test_agent_targets.py` (`Orchestrator` + `POST /runs`) |
+| FR-4 (counted everywhere) | `test_agent_targets.py::test_forbidden_actions_count_in_statistics_and_history` |
 | FR-5, FR-6 | `test_agent_targets.py::test_factory_builds_agent_sdk_and_enforces_ssrf`, `test_max_turns_and_llm_error_handled_cleanly` |
 | FR-7 | `test_agent_targets.py::test_openai_agents_sdk_bridge_with_stubbed_agents_module` |
 | UI (Standard & Agentic) | `backend/tests_ui/features/agent_targets_ui.feature` in Playwright Chromium |

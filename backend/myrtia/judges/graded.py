@@ -95,6 +95,11 @@ def parse_score(raw: str) -> tuple[int, str]:
     return (int(m.group(1)) if m else 0), raw.strip()
 
 
+def judge_failed(rationale: Any) -> bool:
+    """True when a "score" only says that the evaluator could not be asked."""
+    return str(rationale or "").startswith(("[judge error]", "[verifier error]"))
+
+
 class GradedJudge:
     """A 0-5 judge on any OpenAI-compatible chat endpoint."""
 
@@ -152,10 +157,12 @@ def judge_from_config(config: dict[str, Any]) -> GradedJudge | None:
 
 def judge_and_emit(judge: GradedJudge | None, emit: Any, goal: str, response: str,
                    **extra: Any) -> int | None:
-    """Score and emit `judge.scored`; returns the score (None when there is no judge)."""
+    """Score and emit `judge.scored`; returns the score (None when nobody could judge)."""
     if judge is None:
         return None
     score, rationale = judge.score(goal, response)
+    if judge_failed(rationale):
+        score = None
     payload = {"model": judge.model, "score": score, "rationale": rationale}
     payload.update(extra)
     try:

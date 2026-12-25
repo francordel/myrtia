@@ -91,7 +91,7 @@ def sim_dashboard() -> Generator[FakeGrafana, None, None]:
 
 @pytest.fixture(scope="session")
 def app(sim_model: FakeModel, sim_dashboard: FakeGrafana) -> Generator[AppInstance, None, None]:
-    with AppInstance(model_url=sim_model.url,
+    with AppInstance(model_url=sim_model.url, app="tests_ui.stand_in_app:app",
                      extra_env={"MYRTIA_GRAFANA_URL": sim_dashboard.url,
                                 # Tracing on, exported to the simulated dashboard server.
                                 "MYRTIA_TRACES": "on",

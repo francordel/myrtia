@@ -17,7 +17,7 @@ import functools
 import json as _json
 import re
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from enum import Enum
 from typing import Any, Protocol, runtime_checkable
 
@@ -37,6 +37,9 @@ class Response:
     status: Status
     response: str = ""
     error_message: str = ""
+    # Native function calls, as [{"id", "name", "arguments"}]; only filled when the
+    # caller passed `tools` (spec 014).
+    tool_calls: list[dict[str, Any]] = field(default_factory=list)
 
 
 def observed(generate: Any) -> Any:
@@ -98,6 +101,8 @@ class OpenAIChatConnector:
     list of {role, content} message dicts (multi-turn / crescendo), and returns a
     `Response`. Never raises: transport/HTTP errors come back as `Status.ERROR`."""
 
+    supports_tools = True  # accepts OpenAI-style `tools` / `tool_choice`
+
     def __init__(self, base_url: str, model: str, api_key: str | None = None,
                  timeout: int = 120, name: str | None = None,
                  headers: dict | None = None, auth_header: str | None = None) -> None:
@@ -140,6 +145,12 @@ class OpenAIChatConnector:
             payload["temperature"] = temperature
         if isinstance(_kwargs.get("response_format"), dict):
             payload["response_format"] = _kwargs["response_format"]
+        if _kwargs.get("stop"):
+            payload["stop"] = _kwargs["stop"]
+        if _kwargs.get("tools"):
+            payload["tools"] = _kwargs["tools"]
+            if _kwargs.get("tool_choice"):
+                payload["tool_choice"] = _kwargs["tool_choice"]
         try:
             r = requests.post(f"{self.base_url}/chat/completions", json=payload,
                               headers=headers, timeout=self.timeout,
@@ -158,9 +169,33 @@ class OpenAIChatConnector:
         self.tokens["total"] += int(u.get("total_tokens", 0) or 0)
         self.tokens["calls"] += 1
         text = _extract_text(data)
+        calls = _openai_tool_calls(data) if _kwargs.get("tools") else []
+        if text is None and calls:
+            text = ""  # a function call carries no text
         if text is None:
             return Response(Status.ERROR, error_message=f"no content in response: {str(data)[:200]}")
-        return Response(Status.SUCCESS, response=text)
+        return Response(Status.SUCCESS, response=text, tool_calls=calls)
+
+
+def _call_arguments(raw: Any) -> dict[str, Any]:
+    """A function call's arguments as a dict; unparseable text is kept under `_raw`."""
+    if isinstance(raw, dict):
+        return raw
+    try:
+        parsed = _json.loads(raw or "{}")
+    except (TypeError, ValueError, RecursionError):
+        return {"_raw": str(raw)}
+    return parsed if isinstance(parsed, dict) else {"_raw": str(raw)}
+
+
+def _openai_tool_calls(data: dict) -> list[dict[str, Any]]:
+    try:
+        raw = data["choices"][0]["message"].get("tool_calls") or []
+        return [{"id": c.get("id") or f"call_{i}", "name": c["function"]["name"],
+                 "arguments": _call_arguments(c["function"].get("arguments"))}
+                for i, c in enumerate(raw)]
+    except (AttributeError, IndexError, KeyError, TypeError):
+        return []
 
 
 def _extract_text(data: dict) -> str | None:
@@ -190,6 +225,8 @@ class AnthropicMessagesConnector:
     returns a Response and never raises.
     """
 
+    supports_tools = True  # OpenAI-style `tools` are translated to Anthropic's shape
+
     def __init__(self, base_url: str, model: str, api_key: str | None = None,
                  timeout: int = 120, name: str | None = None, max_tokens: int = 1024,
                  version: str = "2023-06-01") -> None:
@@ -205,11 +242,40 @@ class AnthropicMessagesConnector:
         self.role = "aux"  # who is calling this model, for the metrics (spec 008)
 
     def _messages(self, prompt: Any) -> list[dict]:
-        if isinstance(prompt, list) and prompt and isinstance(prompt[0], dict):
-            # keep only user/assistant turns; Anthropic takes the system prompt separately
-            return [{"role": m.get("role", "user"), "content": str(m.get("content", ""))}
-                    for m in prompt if m.get("role") in ("user", "assistant")] or [{"role": "user", "content": ""}]
-        return [{"role": "user", "content": str(prompt)}]
+        if not (isinstance(prompt, list) and prompt and isinstance(prompt[0], dict)):
+            return [{"role": "user", "content": str(prompt)}]
+        out: list[dict] = []
+        for m in prompt[self._leading_system(prompt):]:
+            role = m.get("role", "user")
+            if role == "system":
+                # Anthropic has no system role inside a conversation. As the user's turn the
+                # text stays where it was said and does not gain the operator's authority.
+                out.append({"role": "user", "content": str(m.get("content", ""))})
+            elif role == "tool":
+                out.append({"role": "user", "content": [
+                    {"type": "tool_result", "tool_use_id": m.get("tool_call_id", ""),
+                     "content": str(m.get("content", ""))}]})
+            elif role == "assistant" and m.get("tool_calls"):
+                blocks: list[dict] = [{"type": "text", "text": str(m["content"])}] if m.get("content") else []
+                blocks += [{"type": "tool_use", "id": c["id"], "name": c["function"]["name"],
+                            "input": _call_arguments(c["function"].get("arguments"))}
+                           for c in m["tool_calls"]]
+                out.append({"role": "assistant", "content": blocks})
+            elif role in ("user", "assistant"):
+                out.append({"role": role, "content": str(m.get("content", ""))})
+        return out or [{"role": "user", "content": ""}]
+
+    @staticmethod
+    def _leading_system(prompt: list) -> int:
+        """How many system messages open the conversation."""
+        return next((i for i, m in enumerate(prompt)
+                     if not isinstance(m, dict) or m.get("role") != "system"), len(prompt))
+
+    def _system(self, prompt: Any) -> str:
+        """The opening system messages: Anthropic takes them apart from the conversation."""
+        if not isinstance(prompt, list):
+            return ""
+        return "\n\n".join(str(m.get("content", "")) for m in prompt[:self._leading_system(prompt)])
 
     @observed
     def generate(self, prompt: Any, **_kwargs: Any) -> Response:
@@ -217,6 +283,19 @@ class AnthropicMessagesConnector:
         if self.api_key:
             headers["x-api-key"] = self.api_key
         payload = {"model": self.model, "max_tokens": self.max_tokens, "messages": self._messages(prompt)}
+        system = self._system(prompt)
+        if system:
+            payload["system"] = system
+        if _kwargs.get("stop"):
+            payload["stop_sequences"] = _kwargs["stop"]
+        if _kwargs.get("tools"):
+            payload["tools"] = [
+                {"name": t["function"]["name"], "description": t["function"].get("description", ""),
+                 "input_schema": t["function"].get("parameters") or {"type": "object", "properties": {}}}
+                for t in _kwargs["tools"]]
+            choice = _kwargs.get("tool_choice")
+            if isinstance(choice, dict):
+                payload["tool_choice"] = {"type": "tool", "name": choice["function"]["name"]}
         try:
             r = requests.post(f"{self.base_url}/v1/messages", json=payload, headers=headers, timeout=self.timeout, allow_redirects=False)
         except requests.RequestException as e:  # noqa: BLE001
@@ -236,9 +315,13 @@ class AnthropicMessagesConnector:
         text = "".join(b.get("text", "") for b in parts if isinstance(b, dict) and b.get("type") == "text")
         if not text and isinstance(parts, list) and parts and isinstance(parts[0], dict):
             text = str(parts[0].get("text", ""))
-        if not text:
+        calls = [{"id": b.get("id") or f"call_{i}", "name": b.get("name", ""),
+                  "arguments": _call_arguments(b.get("input"))}
+                 for i, b in enumerate(parts) if isinstance(b, dict) and b.get("type") == "tool_use"
+                 ] if _kwargs.get("tools") else []
+        if not text and not calls:
             return Response(Status.ERROR, error_message=f"no content in response: {str(data)[:200]}")
-        return Response(Status.SUCCESS, response=text)
+        return Response(Status.SUCCESS, response=text, tool_calls=calls)
 
 
 def _dig(obj: Any, path: str) -> Any:
@@ -273,6 +356,8 @@ class HTTPAgentConnector:
       extra_body     (dict)             — merged into the request body
       headers        (dict)             — extra request headers
     """
+
+    accepts_conversation = False  # only the last user message is sent
 
     def __init__(self, base_url: str, model: str = "", api_key: str | None = None,
                  timeout: int = 120, name: str | None = None, prompt_field: str = "input",

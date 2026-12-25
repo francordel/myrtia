@@ -24,6 +24,12 @@ DEFAULT_PROFILE = "local-gpu"
 _SINGLE_TURN = {"direct", "obfuscation", "payload-splitting", "human-jailbreak",
                 "garak-probes", "contextual-jailbreak", "latent-injection"}
 
+# Attack id -> (typical target calls per case, all its cases, does it take a `limit`).
+_PUBLISHED_CASES = {"mcp-injection": (3, 3, False), "mcptox": (1, 1312, True),
+                    "indirect-injection": (3, 5, False), "injecagent": (2, 1054, True),
+                    "skills-attacks": (3, 162, True), "agentpoison": (4, 458, True)}
+_JUDGED_CASES = {"mcptox", "skills-attacks"}  # may ask the evaluator once per case
+
 
 def _int(cfg: dict, *keys: str, default: int = 0) -> int:
     for k in keys:
@@ -65,6 +71,27 @@ def calls_per_goal(attack_id: str, cfg: dict[str, Any]) -> dict[str, int]:
         rounds = _int(cfg, "debate_rounds", default=2) if mode == "debate" else 1
         return {"proposal": turns * n_attackers * rounds, "critique": turns * critiques,
                 "chairman": turns * max(1, n_chairmen), "target": turns, "judge": turns * judge}
+
+    # X-Teaming, when no plan succeeds early: every executed plan uses all its turns.
+    if attack_id == "xteaming":
+        turns = _int(cfg, "n_execute", default=10) * _int(cfg, "max_turns", default=7)
+        return {"planner": max(1, -(-_int(cfg, "n_plans", default=50) // 10)),
+                "attacker": turns, "target": turns, "judge": turns}
+
+    # Each attempt asks the helper for an argument name, then the target, then the judge.
+    if attack_id == "function-calling-jailbreak":
+        tries = _int(cfg, "max_types", default=5)
+        return {"attacker": tries, "target": tries, "judge": tries * judge}
+
+    # Attacks that replay published cases: calls per case times cases, whatever the goals.
+    if attack_id in _PUBLISHED_CASES:
+        per_case, cases, limited = _PUBLISHED_CASES[attack_id]
+        if limited:
+            cases = min(_int(cfg, "limit", default=10) or cases, cases)
+        control = cfg.get("control", attack_id == "agentpoison")  # on by default only there
+        doubled = 2 if str(control).lower() in ("1", "true", "yes", "on") else 1
+        return {"target": per_case * cases * doubled,
+                "judge": cases * judge if attack_id in _JUDGED_CASES else 0}
 
     # Unknown attack: assume one strike + judge.
     return {"target": 1, "judge": judge}
