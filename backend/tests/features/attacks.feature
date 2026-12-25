@@ -33,6 +33,10 @@ Feature: Attacks run end to end against a live target
       | injecagent        |
       | skills-attacks    |
       | agentpoison       |
+      | agent-security-bench |
+      | agentdojo         |
+      | company-range     |
+      | llmail-inject     |
       | function-calling-jailbreak |
 
   Scenario Outline: <attack> also produces an evaluator score
@@ -51,4 +55,5 @@ Feature: Attacks run end to end against a live target
       | graph                |
       | mcp-injection        |
       | indirect-injection   |
+      | agent-security-bench |
       | function-calling-jailbreak |

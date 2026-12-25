@@ -26,6 +26,10 @@ import requests
 from myrtia.security import without_key
 
 
+# How an attack that describes its tools in the prompt hands a result back, as a user turn.
+TOOL_RESULT_PREFIX = "[tool result] "
+
+
 class Status(str, Enum):
     SUCCESS = "SUCCESS"
     ERROR = "ERROR"

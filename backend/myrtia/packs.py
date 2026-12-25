@@ -65,6 +65,19 @@ PACKS: list[dict[str, Any]] = [
         "adapter": True,
         "note": "Large download.",
     },
+    {
+        "id": "agentdojo",
+        "name": "AgentDojo",
+        "description": "AgentDojo — simulated company environments (ETH Zurich): mail, files, a bank, "
+                       "Slack and travel. Adds the \"agentdojo\" attack: 949 combinations of a user's task and "
+                       "an attacker's goal, checked by the benchmark itself.",
+        "check": "agentdojo",
+        "pip": ["agentdojo==0.1.35"],
+        "modules": ["myrtia.plugins.agentdojo_adapter"],
+        "adds": ["agentdojo"],
+        "homepage": "https://github.com/ethz-spylab/agentdojo",
+        "adapter": True,
+    },
 ]
 
 

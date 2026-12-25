@@ -29,6 +29,13 @@ spec is validated. Detailed history before specs were adopted lives in `BACKLOG.
 | 011 | `skills-attacks` | The Skill-Inject benchmark (arXiv:2602.20156): instructions hidden in the `SKILL.md` files an agent loads. | Implemented |
 | 012 | `xteaming-run-mode` | X-Teaming gets its own run-mode tab beside the agentic graph builder: one click selects the `xteaming` plugin and shows its configuration, with the attack selector and the graph canvas hidden. Presentation only. | Implemented |
 | 014 | `agent-injection-attacks` | Published attacks on what an agent reads, remembers and calls: indirect injection, InjecAgent, AgentPoison and function-calling jailbreak. Adds verified downloads of the authors' files and tool calling in the connectors. | Implemented |
+| 015 | `agent-security-bench` | Ten agents at work (system administration, finance, medicine, driving…) attacked through the request, their tools and their plans, with the files of Agent Security Bench. | Implemented |
+| 016 | `agentdojo` | The AgentDojo benchmark as an optional pack: an assistant with mail, files, a bank, Slack or travel tools, attacked through the data it reads and checked by the benchmark. | Implemented |
+| 017 | `company-range` | A company in Docker run by an agent: greenhouses, security desk, support, servers and data. Its tools are a real MCP server over a real database, which decides whether an injected instruction was obeyed. | Implemented |
+| 018 | `llmail-inject` | The emails that fooled the assistant of Microsoft's LLMail-Inject challenge, replayed on the target with the authors' inbox, prompts and check. | Implemented |
+| 019 | `company-range-mcp` | A second way into the company of 017, a poisoned MCP tool, and a control run without the attack. | Implemented |
+| 020 | `agent-shields` | Two published defences for agents, spotlighting tool results and repeating the user's request, and checks on every result when tools are called together. | Implemented |
+| 021 | `company-range-departments` | Three more departments for the company of 017: payments, human resources and software releases. | Implemented |
 
 ## Backlog (unordered)
 

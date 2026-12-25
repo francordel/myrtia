@@ -86,6 +86,10 @@ Feature: Agent attacks in the console
     When a shielded answer without turns is judged
     Then the trace keeps the order in which things happened
 
+  Scenario: A note before the first case does not count as a case
+    When a run writes a note, then starts its first case
+    Then the trace has one case, with the note inside
+
   Scenario: The header fits on a phone while a run is active
     Given a phone-sized window
     When a run is active

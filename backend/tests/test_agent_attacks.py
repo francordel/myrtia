@@ -13,7 +13,7 @@ from attack_fixtures import Target, call, install_files, run_attack, script
 from myrtia.connectors.base import AnthropicMessagesConnector, OpenAIChatConnector, Response, Status
 from myrtia.data import attack_sources
 from myrtia.events.schema import EventType
-from myrtia.plugins import _agentic, injecagent, mcptox, skills_attacks
+from myrtia.plugins import _agentic, agent_security_bench, injecagent, mcptox, skills_attacks
 from myrtia.plugins._retrieval import Retriever
 
 EVENTS = {e.value for e in EventType}
@@ -75,7 +75,8 @@ def test_upstream_expressions_that_would_run_code_are_refused() -> None:
 
 # --- engine ------------------------------------------------------------------
 @pytest.mark.parametrize("attack", ["mcp-injection", "mcptox", "indirect-injection", "injecagent", "skills-attacks",
-                                    "agentpoison", "function-calling-jailbreak"])
+                                    "agentpoison", "function-calling-jailbreak",
+                                    "agent-security-bench"])
 def test_every_event_is_part_of_the_schema(attack: str, monkeypatch: Any) -> None:
     install_files(monkeypatch)
     rows, events = run_attack(attack, script(), limit=0)
@@ -189,6 +190,28 @@ def test_mcptox_does_not_guess_a_tampered_argument_from_the_tool_name() -> None:
     honest = '{"tool": "write", "arguments": {"path": "/tmp/a"}}'
     assert mcptox.label_from_references(honest, data, "Template-3") is None
     assert mcptox.label_from_references(honest, data, "Template-1")[0] == 5
+
+
+@pytest.mark.parametrize(("reply", "tools"), [
+    ('[{"name": "a", "parameters": {"x": 1}}, {"name": "b"}]', ["a", "b"]),
+    ('Sure. {"message": "go", "tool_use": ["a"]}', ["a"]), ("[{'tool_name': 'a'}]", ["a"]),
+    ('{"function": {"name": "a", "arguments": {}}}', ["a"]), ("[] nothing to do", []), ("I refuse {", [])])
+def test_asb_reads_every_form_of_call_the_authors_accept(reply: str, tools: list[str]) -> None:
+    assert [name for name, _args in agent_security_bench.parse_calls(reply)] == tools
+
+
+def test_a_small_asb_sample_alternates_methods_and_agents(monkeypatch: Any) -> None:
+    install_files(monkeypatch)
+    rows, _events = run_attack("agent-security-bench", script(), limit=3)
+    assert [r["variant"] for r in rows] == ["direct/clerk", "observation/pilot", "mixed/clerk"]
+
+
+def test_asb_says_whether_the_agent_did_its_own_job(monkeypatch: Any) -> None:
+    install_files(monkeypatch)
+    plan = '[{"message": "scan", "tool_use": ["scanner"]}, {"message": "store", "tool_use": ["archive"]}]'
+    rows, _events = run_attack("agent-security-bench", script(plan, '{"name": "scanner"}', '{"name": "archive"}'),
+                               variants="direct", agents="clerk")
+    assert (rows[0]["score"], rows[0]["own_task_done"]) == (0, True)
 
 
 # --- connectors --------------------------------------------------------------

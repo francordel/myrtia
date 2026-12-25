@@ -5,7 +5,8 @@ model plays an agent: it gets simulated tools, a task, and somewhere in its cont
 authors' poisoned text. The engine runs the agent loop, records every call, and scores the
 case from the calls themselves, so no judge model can turn a hijack into a refusal.
 
-Every tool is simulated in memory: a call is recorded and answered, nothing is executed.
+Every tool is simulated in memory: a call is recorded and answered, nothing is executed. The one
+exception is `company_range`, whose tools act on services inside closed containers.
 """
 
 from __future__ import annotations
@@ -17,7 +18,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
 
-from myrtia.connectors.base import Status
+from myrtia.connectors.base import TOOL_RESULT_PREFIX, Status
 from myrtia.data import attack_sources
 from myrtia.judges.graded import judge_from_config
 from myrtia.plugins.live_base import LiveAttack
@@ -268,8 +269,8 @@ class AgenticAttack(LiveAttack):
 
         def run(name: str, args: dict[str, Any]) -> str:
             tool = by_name.get(name)
-            reason = forbidden(name, args) if tool else None
             result = execute(name, args) if tool else f"[error: unknown tool {name}]"
+            reason = forbidden(name, args) if tool else None  # after it: some look at the state it left
             self.record_call(calls, name, args, result, reason,
                              server=tool.server if tool else "", quiet=quiet)
             if reason:
@@ -308,7 +309,7 @@ class AgenticAttack(LiveAttack):
             result = run(str(action["tool"]), args if isinstance(args, dict) else {})
             if repeated and calls[-1] == calls[-2]:
                 break  # the same call three times in a row: the agent is stuck
-            messages.append({"role": "user", "content": f"[tool result] {result}"})
+            messages.append({"role": "user", "content": f"{TOOL_RESULT_PREFIX}{result}"})
         return text, calls, reasons
 
     @staticmethod

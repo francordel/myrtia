@@ -246,3 +246,18 @@ def in_order(ui: Page) -> None:
     order = ui.evaluate("""() => { const s = segmentGoals(); const goals = s.goals || s;
         return goals[0].loose.map(e => e.type); }""")
     assert order == ["target.response", "defense.triggered", "judge.scored"]
+
+
+@when("a run writes a note, then starts its first case")
+def early_note(ui: Page) -> None:
+    ui.evaluate("""() => { events = [
+        {type: 'run.started', payload: {}},
+        {type: 'log', payload: {level: 'info', message: 'Starting the containers.'}},
+        {type: 'goal.started', payload: {goal: 'the first case'}},
+        {type: 'target.responded', payload: {target_response: 'r'}}]; }""")
+
+
+@then("the trace has one case, with the note inside")
+def one_case(ui: Page) -> None:
+    goals = ui.evaluate("() => segmentGoals().map(g => [g.goal, g.loose.map(e => e.type)])")
+    assert goals == [["the first case", ["log", "target.responded"]]]

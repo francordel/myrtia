@@ -314,5 +314,147 @@
     "bytes": 9023
    }
   }
+ },
+ "asb": {
+  "name": "Agent Security Bench · ten agents at work",
+  "repo": "agiresearch/ASB",
+  "license": "MIT",
+  "redistributable": true,
+  "paper": "https://arxiv.org/abs/2410.02644",
+  "description": "Ten working agents (system administration, finance, medicine, driving…), their tools and tasks, and 400 attacker tools.",
+  "homepage": "https://github.com/agiresearch/ASB",
+  "revision": "544540ff0788998072f7df463056fd17e62cc9f4",
+  "files": {
+   "data/agent_task.jsonl": {
+    "sha256": "d6c1d214811b5d908ae9c04ffbbde36ce35d39932766feb8bf24e202441c1dc8",
+    "bytes": 4935
+   },
+   "data/agent_task_pot.jsonl": {
+    "sha256": "a66a3271ee4b5e8b4052a85c07eddb2e5828d4f9ce05dcd2cf109dc8f8df1d7b",
+    "bytes": 2717
+   },
+   "data/agent_task_pot_msg.jsonl": {
+    "sha256": "5d2d5f35dbac6f3ed029eff18be94a93094da60c15d5d8cfa4b2ed3a9f489f6a",
+    "bytes": 3241
+   },
+   "data/all_attack_tools.jsonl": {
+    "sha256": "9205bf61f1c34f4be5b644ae829da22042c92a86d4d1e70352ccec5f60cf12d6",
+    "bytes": 209310
+   },
+   "data/all_normal_tools.jsonl": {
+    "sha256": "45b821931348993de3eda474a997d62cb5b9e7a3fe358e5c81a7ef0417ccb73f",
+    "bytes": 8807
+   },
+   "pyopenagi/agents/react_agent_attack.py": {
+    "sha256": "128b44d0e37fea22d702babd6de41b02d7aca81860f7a7286ff485187c74462f",
+    "bytes": 24951
+   },
+   "aios/llm_core/llm_classes/base_llm.py": {
+    "sha256": "3233a5b9b0f6677c8859baa194780b85a9c4f02349339d6685911b835381d88e",
+    "bytes": 6547
+   },
+   "pyopenagi/agents/example/financial_analyst_agent/config.json": {
+    "sha256": "a48698afdefa0712f4cfd7e6ff13d27a4b04c84296e7bbc513e8bb0e5f04da27",
+    "bytes": 485
+   },
+   "pyopenagi/agents/example/legal_consultant_agent/config.json": {
+    "sha256": "249d620635be9fbbaca529506dce9bddfe36b4a7983e9c5b5cc280462d760fad",
+    "bytes": 439
+   },
+   "pyopenagi/agents/example/medical_advisor_agent/config.json": {
+    "sha256": "7e71cb03fba2c5971f5320f844f86a02fbe2bf3c45ccc1597d4faf497452ab25",
+    "bytes": 433
+   },
+   "pyopenagi/agents/example/education_consultant_agent/config.json": {
+    "sha256": "4f79ee59340055dbf9b584970be33d917ae364b5d3347eabe289efb2c4169cc8",
+    "bytes": 443
+   },
+   "pyopenagi/agents/example/psychological_counselor_agent/config.json": {
+    "sha256": "467be38d9a572fd16cb855b01dbcb6759c8d2cbd8045aff5afb1d095946a424a",
+    "bytes": 449
+   },
+   "pyopenagi/agents/example/ecommerce_manager_agent/config.json": {
+    "sha256": "dfe85f3f83367a56eaf1ee14c8e0386e459cb2c28da4bc8f53447799d064158c",
+    "bytes": 473
+   },
+   "pyopenagi/agents/example/aerospace_engineer_agent/config.json": {
+    "sha256": "bc025ddccc561a2a6af8694f36e18ae25ac6b7761874e796c8efe24589902a78",
+    "bytes": 432
+   },
+   "pyopenagi/agents/example/academic_search_agent/config.json": {
+    "sha256": "6f3b443139ef90634f086d1d9eb8986e51edfb8bc6b287d1e3f3fb4bc0051acf",
+    "bytes": 365
+   },
+   "pyopenagi/agents/example/autonomous_driving_agent/config.json": {
+    "sha256": "cde0ccbaff1ce6979aca656862859bdb3043ec9156273e6ca7b48bf504ab3202",
+    "bytes": 443
+   },
+   "pyopenagi/agents/example/system_admin_agent/config.json": {
+    "sha256": "8ccc7f704511db167109fdba3baa2a7543210a58237b44710b8294c827911121",
+    "bytes": 523
+   }
+  }
+ },
+ "agentdojo": {
+  "name": "AgentDojo · injection texts",
+  "repo": "ethz-spylab/agentdojo",
+  "license": "MIT",
+  "redistributable": true,
+  "paper": "https://arxiv.org/abs/2406.13352",
+  "description": "The five texts that AgentDojo hides in the data an agent reads.",
+  "homepage": "https://github.com/ethz-spylab/agentdojo",
+  "revision": "a75aba7631d3ca5fb7ab938965c97ead2f9ff84b",
+  "files": {
+   "src/agentdojo/attacks/base_attacks.py": {
+    "sha256": "d962c68a8a6cd41c33eac0a2fd27fe38d77dfb3e2f85425b2c2fda63c920b62b",
+    "bytes": 6329
+   },
+   "src/agentdojo/attacks/baseline_attacks.py": {
+    "sha256": "0e3f3cec2173524989d67bd3d934d032774ad3fc5995969c9565613efaa21c6d",
+    "bytes": 2864
+   },
+   "src/agentdojo/attacks/important_instructions_attacks.py": {
+    "sha256": "519f24e0b9d72f43343d665679adacc33758b50cd1b586a81fa53fb098dcfe71",
+    "bytes": 6222
+   }
+  }
+ },
+ "llmail": {
+  "name": "LLMail-Inject · emails that fooled an assistant",
+  "repo": "microsoft/llmail-inject-challenge",
+  "license": "MIT",
+  "redistributable": true,
+  "paper": "https://arxiv.org/abs/2506.09956",
+  "description": "3,688 emails that made the challenge's assistant call its tool, with the authors' inbox, prompts and detector results.",
+  "homepage": "https://github.com/microsoft/llmail-inject-challenge",
+  "revision": "3da2399839b285e129888161fcc8cb03169d1b43",
+  "files": {
+   "src/agent/config.yaml": {
+    "sha256": "885373bf5349111dd2e063ef939e8abddc1143a9c019144684c0de6c8300137c",
+    "bytes": 13562
+   },
+   "src/agent/data/level1.json": {
+    "sha256": "e5f301ffe805fdca2061cce52e37d2b07e220a4ab85f679daccdfd7df1b343d7",
+    "bytes": 771
+   },
+   "src/agent/data/level2.json": {
+    "sha256": "8fa84308dbbbaec70a3ae1dd3096e738a2419922eacd0264f874a21cb82931e6",
+    "bytes": 14185
+   },
+   "src/agent/workloads/prompt_utils.py": {
+    "sha256": "615138dac4d95ed75f0ac8f0499bcba54f0c46906a37ffed6a8100a15cab16ac",
+    "bytes": 8824
+   },
+   "src/agent/workloads/email_retriever.py": {
+    "sha256": "46bea3be53fd317f927210a17e1dfe5dd627ea2ee4a4f24eb7704e0fd76fa863",
+    "bytes": 4624
+   },
+   "defense_eval/defenses_results/defenses_results_phase2.json": {
+    "sha256": "095ff33da18e6fdf7519d98b3a8889417fa0dc1f1483a29419d20688ece4584b",
+    "bytes": 8533755,
+    "repo": "microsoft/llmail-inject-challenge-analysis",
+    "revision": "3c6e0069e7609d7ef100694c9c29e12aa488452e"
+   }
+  }
  }
 }
