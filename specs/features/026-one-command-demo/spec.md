@@ -65,7 +65,7 @@ what was proved and where the evidence is.
 
 - `myrtia-demo --check` prints the four prerequisites with OK or MISSING and a fix line, launches
   nothing and exits 1 while anything is missing.
-- `myrtia-demo --list` names the eight departments of the company.
+- `myrtia-demo --list` names every department of the company.
 - `myrtia-demo` on a ready machine opens the console, runs the company range against the local model
   and ends with a summary, a reopenable run and a written report.
 - A department the company does not have is refused before the console is started, naming the ones it
