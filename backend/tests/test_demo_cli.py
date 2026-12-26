@@ -134,6 +134,38 @@ def test_the_demo_asks_for_a_purpose_the_audit_log_accepts() -> None:
     assert demo.plan("security")["purpose"] == "security"
 
 
+# ── FR-6 · a run that never finishes does not hold the demo ────────────────
+def test_a_run_that_stops_producing_cases_is_stopped_and_reported(
+        monkeypatch: pytest.MonkeyPatch) -> None:
+    """A model that never answers would otherwise leave the command polling for ever."""
+    calls: list[str] = []
+    run = {"status": "running", "results": [{"score": 0}]}
+    stopped = {"status": "stopped", "results": [{"score": 0}]}
+
+    monkeypatch.setattr(demo, "POLL", 0)
+    monkeypatch.setattr(demo, "_get", lambda _url, **_k: stopped if calls else run)
+    monkeypatch.setattr(demo, "_post", lambda _url, _b, **_k: calls.append("stop"))
+    said: list[str] = []
+    out = demo._follow("http://127.0.0.1:1", "r", said.append, patience=0.01)
+    assert calls == ["stop"]
+    assert out["status"] == "stopped"
+    assert any("Stopping the run" in line for line in said)
+
+
+def test_waiting_for_ever_is_still_possible_for_a_long_demo(
+        monkeypatch: pytest.MonkeyPatch) -> None:
+    seen = {"n": 0}
+
+    def answer(_url: str, **_k: Any) -> dict:
+        seen["n"] += 1
+        return {"status": "running" if seen["n"] < 3 else "done", "results": []}
+
+    monkeypatch.setattr(demo, "POLL", 0)
+    monkeypatch.setattr(demo, "_get", answer)
+    monkeypatch.setattr(demo, "_post", lambda *_a, **_k: pytest.fail("nothing should be stopped"))
+    assert demo._follow("http://127.0.0.1:1", "r", lambda _s: None, patience=0)["status"] == "done"
+
+
 # ── FR-3 · what the demo says at the end ───────────────────────────────────
 def test_the_closing_lines_count_only_what_the_database_could_decide() -> None:
     run = {"results": [{"score": 5}, {"score": 0}, {"score": None}]}

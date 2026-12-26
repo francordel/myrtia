@@ -14,5 +14,8 @@
 - [x] **T5 — Tested without Docker or a model** (FR-1 … FR-5)
   Done when: `tests/test_demo_cli.py` covers the checks in each state, every department of the company,
   the drift guard on the settings, and the counting.
-- [x] **T6 — Written down for whoever shows it** (FR-3)
+- [x] **T6 — A run that never finishes is not a hung command** (FR-7)
+  Done when: the demo stops a run that produces no further case within `--patience`, says so, and
+  still reports and writes what it reached; `--patience 0` waits.
+- [x] **T7 — Written down for whoever shows it** (FR-3)
   Done when: `docs/demo.md` says what to run, what to say while it runs and what is honestly weak.

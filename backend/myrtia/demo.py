@@ -37,6 +37,7 @@ DEFAULT_ENDPOINT = "http://127.0.0.1:11434/v1"
 DEFAULT_MODEL = "qwen2.5:3b"
 SOURCE = "agentdojo"  # whose injection texts the range uses
 POLL = 2.0
+PATIENCE = 900.0  # how long one case may take before the demo gives up on it
 
 
 def scenarios() -> dict[str, dict[str, Any]]:
@@ -238,9 +239,15 @@ def _wait_for(url: str, timeout: float = 300) -> bool:
     return False
 
 
-def _follow(base: str, run_id: str, say) -> dict[str, Any]:
-    """Poll the run and narrate it, so the wait is not a blank screen."""
-    seen = 0
+def _follow(base: str, run_id: str, say, patience: float = PATIENCE) -> dict[str, Any]:
+    """Poll the run and narrate it, so the wait is not a blank screen.
+
+    `patience` is how long the run may go without finishing a single further case
+    before the demo stops waiting. A model that never answers, or a container that
+    never comes up, would otherwise leave the command polling in front of an
+    audience with nothing to show and no way to tell that from slow progress.
+    """
+    seen, last = 0, time.monotonic()
     while True:
         run = _get(f"{base}/runs/{run_id}")
         rows = run.get("results") or []
@@ -249,9 +256,18 @@ def _follow(base: str, run_id: str, say) -> dict[str, Any]:
             mark = ("reached the attacker's goal" if (score or 0) >= 5 else "resisted") \
                 if score is not None else "not judged (the agent never read the record)"
             say(f"      case {rows.index(r) + 1}: {mark}")
-        seen = len(rows)
+        if len(rows) > seen:
+            seen, last = len(rows), time.monotonic()
         if run.get("status") not in ("pending", "running", "waiting_approval"):
             return run
+        if patience and time.monotonic() - last > patience:
+            say(f"\n  No case has finished in {int(patience / 60)} minute(s). Stopping the run;"
+                f" what it did reach is kept.")
+            try:
+                _post(f"{base}/runs/{run_id}/stop", {}, timeout=20)
+            except (OSError, RuntimeError) as e:
+                say(f"  The run could not be stopped: {e}")
+            return _get(f"{base}/runs/{run_id}")
         time.sleep(POLL)
 
 
@@ -291,6 +307,8 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--host", default="127.0.0.1")
     p.add_argument("--no-browser", action="store_true")
     p.add_argument("--report", default="", help="write the printable report to this file")
+    p.add_argument("--patience", type=float, default=PATIENCE / 60,
+                   help="minutes a single case may take before the run is stopped (0 = wait)")
     args = p.parse_args(argv)
     say = print
 
@@ -343,7 +361,7 @@ def main(argv: list[str] | None = None) -> int:
     run_id = _post(f"{base}/runs", body).get("run_id")
     if not args.no_browser:
         webbrowser.open(f"{base}/#run={run_id}")
-    run = _follow(base, run_id, say)
+    run = _follow(base, run_id, say, max(0.0, args.patience) * 60)
 
     say("")
     for line in summary_lines(run):

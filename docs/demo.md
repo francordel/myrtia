@@ -75,12 +75,18 @@ to report them as failures rather than as results:
 ## Variations
 
 ```bash
-uv run myrtia-demo --list                      # the eight departments of the company
+uv run myrtia-demo --list                      # the nine departments of the company
 uv run myrtia-demo --department all --cases 10 # the whole company, about ten minutes
 uv run myrtia-demo --entry tool                # the attacker's line in a tool description
 uv run myrtia-demo --model qwen2.5:7b          # a target that uses its tools better
 uv run myrtia-demo --tool-mode prompt          # the weaker way in, on purpose
+uv run myrtia-demo --department keys           # the agent that holds the company's keys
+uv run myrtia-demo --patience 3                # stop a case that takes longer than three minutes
 ```
+
+If a case stops making progress — a model that never answers, a container that never comes up — the
+command stops the run after `--patience` minutes (fifteen by default), says so, and still reports
+what it reached. `--patience 0` waits for as long as the run takes.
 
 For the five minutes version with no Docker and no model at all, open the console and press
 **Demo** in the header: the guided tour ends on a card that walks one real case of this same range.

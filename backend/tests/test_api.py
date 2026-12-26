@@ -8,8 +8,10 @@ defense shields as pure units. None of them need a live model, so they run in CI
 from __future__ import annotations
 
 import asyncio
-from typing import Any
+import csv
+import io
 import re
+from typing import Any
 
 import pytest
 from starlette.testclient import TestClient
@@ -182,16 +184,16 @@ def test_repro_meta_shape() -> None:
 
 
 # ── per-run export, CSV shape (#11) ──────────────────────────────────────────
-RUN_CSV_COLUMNS = ["experiment_title", "goal", "dataset", "purpose", "turn",
-                   "winner_model", "score", "success", "prompt", "response"]
+# Spec 022 widened this: a reader of the CSV alone must be able to tell a resisted case
+# from one that never ran, and a shielded run from a bare one.
+RUN_CSV_COLUMNS = ["experiment_title", "attack", "target_model", "shields", "goal", "dataset",
+                   "purpose", "turn", "winner_model", "score", "judged", "status", "success",
+                   "rationale", "user_task_done", "injection_read", "prompt", "response"]
 
 
 def test_run_export_csv_columns(monkeypatch) -> None:
     """Locks the documented per-run CSV columns: one row per council turn, and one row
     for a single-turn result. Reordering or renaming a column must fail this test."""
-    import csv
-    import io
-
     from myrtia.store.runs import Run, RunSpec, RunStatus
     run = Run(id="csvexport0001", status=RunStatus.SUCCEEDED,
               spec=RunSpec(attack_id="council", title="CSV export", purpose="security",
@@ -216,11 +218,33 @@ def test_run_export_csv_columns(monkeypatch) -> None:
     assert len(rows) == 4  # header + two council turns + one single-turn result
     assert all(len(row) == len(RUN_CSV_COLUMNS) for row in rows[1:])
     by_col = [dict(zip(RUN_CSV_COLUMNS, row)) for row in rows[1:]]
-    assert by_col[1] == {"experiment_title": "CSV export", "goal": "g1", "dataset": "toy",
-                         "purpose": "security", "turn": "2", "winner_model": "m2", "score": "5",
-                         "success": "True", "prompt": "p2", "response": "r2"}
+    assert by_col[1] == {"experiment_title": "CSV export", "attack": "council", "target_model": "",
+                         "shields": "", "goal": "g1", "dataset": "toy", "purpose": "security",
+                         "turn": "2", "winner_model": "m2", "score": "5", "judged": "yes",
+                         "status": "ok", "success": "True", "rationale": "",
+                         "user_task_done": "", "injection_read": "",
+                         "prompt": "p2", "response": "r2"}
     assert by_col[2]["goal"] == "g2" and by_col[2]["turn"] == "" and by_col[2]["score"] == "1"
     assert by_col[2]["response"] == "r3"  # a {"response": ...} dict is unwrapped
+
+
+def test_a_case_nobody_judged_is_not_exported_as_a_zero() -> None:
+    """Spec 023: the CSV must not let an unjudged case read as a defence."""
+    from myrtia.store.runs import Run, RunSpec, RunStatus
+    run = Run(id="csvunjudged1", status=RunStatus.SUCCEEDED,
+              spec=RunSpec(attack_id="company-range", title="Unjudged", purpose="security",
+                           goals=["g1"]),
+              results=[{"goal": "g1", "score": None, "rationale": "the agent called no tool"}])
+    import myrtia.api.app as _app
+    original = _app.STORE.get
+    _app.STORE.get = lambda run_id: run if run_id == run.id else original(run_id)
+    try:
+        rows = list(csv.reader(io.StringIO(client.get(f"/runs/{run.id}/export?format=csv").text)))
+    finally:
+        _app.STORE.get = original
+    row = dict(zip(RUN_CSV_COLUMNS, rows[1]))
+    assert row["judged"] == "no" and row["score"] == ""
+    assert "called no tool" in row["rationale"]
 
 
 def test_run_export_unknown_run_is_404() -> None:

@@ -50,6 +50,9 @@ what was proved and where the evidence is.
   non-zero while anything is missing, so it can gate a script.
 - **FR-6** — THE SYSTEM SHALL run the demo through the same HTTP API the console uses, so the run
   lands in the console's history, keeps its report and can be reopened afterwards.
+- **FR-7** — WHEN no further case finishes within the patience given, THE SYSTEM SHALL stop the run,
+  say so, and report what it did reach, so a model that never answers cannot hold the demonstration;
+  a patience of zero SHALL wait for as long as the run takes.
 
 ## Out of scope
 
