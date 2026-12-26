@@ -42,6 +42,7 @@ spec is validated. Detailed history before specs were adopted lives in `BACKLOG.
 | 025 | `report-evidence` | The printable report of an agent run shows what decided it: the tool calls, the forbidden action, the reason for the verdict, and an unjudged case as unjudged. | Implemented |
 | 026 | `one-command-demo` | `myrtia-demo`: checks the machine, says what is missing and how to fix it, then runs the Docker company end to end and reports what it proved. | Implemented |
 | 027 | `one-default` | A setting left out of a run takes the default its form shows, not a second one written in the code; the company range defaults to the function-calling API. | Implemented |
+| 028 | `platform-keys` | A ninth department in the Docker company: an agent that rotates the company's service keys, and an attacker who asks it to email one outside. | Implemented |
 
 ## Backlog (unordered)
 
