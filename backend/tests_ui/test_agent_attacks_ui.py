@@ -168,8 +168,14 @@ def active_run(ui: Page) -> None:
 
 @then("nothing in the header overlaps")
 def header_fits(ui: Page) -> None:
-    boxes = [b for b in (item.bounding_box() for item in
-             ui.locator("header .leaf, header button:visible, header a:visible").all()) if b]
+    # One snapshot in the page: reading the boxes one by one races with any
+    # header element that appears or hides while the run is live.
+    boxes = ui.evaluate(
+        """() => [...document.querySelectorAll('header .leaf, header button, header a')]
+              .map(el => el.getBoundingClientRect())
+              .filter(r => r.width > 0 && r.height > 0)
+              .map(r => ({x: r.x, width: r.width}))"""
+    )
     boxes.sort(key=lambda b: b["x"])
     assert len(boxes) >= 4
     for left, right in zip(boxes, boxes[1:]):

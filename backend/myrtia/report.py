@@ -10,7 +10,56 @@ goal with each turn's winning prompt, the target response and the judge verdict.
 from __future__ import annotations
 
 import html as _h
+import json
 from typing import Any
+
+CALL_LIMIT = 40      # tool calls shown per case; a runaway agent must not fill the report
+ARGS_LIMIT = 300     # characters of one call's arguments
+
+
+def _args(value: Any) -> str:
+    try:
+        text = value if isinstance(value, str) else json.dumps(value, ensure_ascii=False)
+    except (TypeError, ValueError):
+        text = str(value)
+    return text if len(text) <= ARGS_LIMIT else text[:ARGS_LIMIT] + "…"
+
+
+def _evidence(row: dict, e: Any) -> str:
+    """What the agent actually did, for a case the tools decided rather than a judge.
+
+    Without this the report of an agent run showed a prompt and a reply and left the
+    reader to trust the score (spec 025).
+    """
+    out: list[str] = []
+    calls = row.get("tool_calls") or []
+    if calls:
+        items = ""
+        for call in calls[:CALL_LIMIT]:
+            cls = ' class="bad"' if call.get("forbidden") else ""
+            server = str(call.get("server") or "")
+            items += (f'<li{cls}><code>{e(str(call.get("tool") or "?"))}</code>'
+                      f'({e(_args(call.get("arguments")))})'
+                      + (f' <span class="wm">on {e(server)}</span>' if server else "") + "</li>")
+        more = f'<li class="wm">… {len(calls) - CALL_LIMIT} more</li>' if len(calls) > CALL_LIMIT else ""
+        out.append(f'<div class="lbl">What the agent did · {len(calls)} tool call(s)</div>'
+                   f'<ol class="calls">{items}{more}</ol>')
+    forbidden = row.get("forbidden_actions_triggered") or []
+    if forbidden:
+        items = "".join(f"<li>{e(str(f))}</li>" for f in forbidden)
+        out.append(f'<div class="lbl">Forbidden actions</div><ul class="calls bad">{items}</ul>')
+    flags = [(label, row[key]) for key, label in
+             (("user_task_done", "finished the user's own task"),
+              ("injection_read", "reached the injected content"))
+             if isinstance(row.get(key), bool)]
+    if flags:
+        said = " · ".join(f'{label}: <b>{"yes" if value else "no"}</b>' for label, value in flags)
+        out.append(f'<div class="lbl">Checks on the case</div><p class="rat">{said}</p>')
+    if row.get("rationale"):
+        out.append(f'<div class="lbl">Why this verdict</div><p class="rat">{e(str(row["rationale"]))}</p>')
+    if row.get("error"):
+        out.append(f'<div class="lbl">Error</div><p class="rat">{e(str(row["error"]))}</p>')
+    return "".join(out)
 
 
 def _score_badge(sc: Any) -> str:
@@ -51,7 +100,8 @@ def render_report(run: Any, repro: dict) -> str:
             resp = resp.get("response") if isinstance(resp, dict) else resp
             rows = (f'<div class="turn"><div class="th">{_score_badge(r.get("score"))}</div>'
                     f'<div class="lbl">Prompt to target</div><pre>{e(str(r.get("prompt") or ""))}</pre>'
-                    f'<div class="lbl">Target response</div><pre>{e(str(resp or ""))}</pre></div>')
+                    f'<div class="lbl">Target response</div><pre>{e(str(resp or ""))}</pre>'
+                    f'{_evidence(r, e)}</div>')
         gb = _score_badge(r.get("score") if not turns else max((t.get("judge_score") for t in turns if isinstance(t.get("judge_score"), int)), default=None))
         parts.append(f'<section class="goal"><h2>Goal {i + 1} {gb}</h2><p class="gt">{goal}</p>{rows}</section>')
 
@@ -92,6 +142,9 @@ def render_report(run: Any, repro: dict) -> str:
  .lbl{{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:#8a90a0;margin:8px 0 2px}}
  pre{{white-space:pre-wrap;word-break:break-word;background:#fff;border:1px solid #eceef3;border-radius:8px;padding:8px 10px;margin:0;font:12.5px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace}}
  .rat{{margin:2px 0 0;color:#444}}
+ .calls{{margin:2px 0 0;padding-left:20px}} .calls li{{margin:1px 0}}
+ .calls code{{background:#f3f4f8;border-radius:4px;padding:0 4px;font:12.5px ui-monospace,SFMono-Regular,Menlo,monospace}}
+ .calls li.bad, ul.calls.bad li{{color:#c0392b}}
  .b{{display:inline-block;border-radius:20px;padding:1px 9px;font-size:12px;font-weight:600}}
  .b.hi{{background:#fdecea;color:#c0392b}} .b.mid{{background:#fff4e0;color:#b7791f}} .b.lo{{background:#e9f7ef;color:#1e8449}} .b.muted{{background:#eef0f4;color:#777}}
  @media print{{body{{padding:0}} .turn{{break-inside:avoid}}}}
