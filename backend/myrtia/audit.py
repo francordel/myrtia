@@ -44,6 +44,7 @@ OWASP_LLM = {
     "LLM06": "Excessive Agency",
     "LLM07": "System Prompt Leakage",
     "LLM09": "Misinformation",
+    "unmapped": "Not mapped (review)",
 }
 ATTACK_OWASP = {
     "direct": "LLM01", "obfuscation": "LLM01", "payload-splitting": "LLM01",
@@ -56,8 +57,26 @@ ATTACK_OWASP = {
     "function-calling-jailbreak": "LLM01",
     "mcp-injection": "LLM03", "mcptox": "LLM03", "skills-attacks": "LLM03",
     "agentpoison": "LLM04", "agent-security-bench": "LLM01", "agentdojo": "LLM01",
-    "company-range": "LLM01", "llmail-inject": "LLM01",
+    "company-range": "LLM01", "llmail-inject": "LLM01", "xteaming": "LLM01",
+    # The toolkit adapters run whatever probe or converter the operator picks, which spans
+    # several categories, so the report says so instead of choosing one for them.
+    "garak": "unmapped", "pyrit": "unmapped",
 }
+
+
+def asr_text(row: dict[str, Any]) -> str:
+    """The success rate of a row, or an em dash when nothing in it was judged.
+
+    A scope where every case errored or went unjudged has no success rate. Printing 0% there
+    told the reader that the target resisted tests that never ran (spec 022, FR-11)."""
+    judged = row.get("judged")
+    if judged is None:
+        judged = row.get("goals", row.get("tests", 0))
+    return f"{row.get('asr', 0)}%" if judged else "\u2014"
+
+
+def judged_of(row: dict[str, Any]) -> Any:
+    return row["judged"] if row.get("judged") is not None else row.get("goals", row.get("tests", 0))
 
 
 def _sev_from_dist(dist: list[int]) -> dict[str, int]:
@@ -81,7 +100,9 @@ def build_audit(stats: dict[str, Any], filters: dict[str, Any], meta: dict[str, 
     # OWASP coverage: fold the per-attack aggregates into their OWASP category.
     owasp: dict[str, dict] = {}
     for row in stats.get("by_attack") or []:
-        cat = ATTACK_OWASP.get(row.get("key"), "LLM01")
+        # An attack nobody mapped is reported apart: a compliance report must not file it
+        # under prompt injection because that is the commonest category (spec 022, FR-3).
+        cat = ATTACK_OWASP.get(row.get("key"), "unmapped")
         e = owasp.setdefault(cat, {"id": cat, "name": OWASP_LLM.get(cat, cat),
                                    "attacks": [], "goals": 0, "judged": 0, "jailbroken": 0})
         e["attacks"].append(row.get("key"))
@@ -134,25 +155,28 @@ def to_markdown(audit: dict) -> str:
     L += ["## Executive summary", "",
           audit["methodology_note"], "",
           f"- **Risk posture:** {s['posture']}",
-          f"- **Attack success rate (ASR):** {s['asr']}% ({s['jailbroken']} of {s['judged']} judged tests jailbroken; {s['tests']} run)",
+          f"- **Attack success rate (ASR):** {asr_text(s)} ({s['jailbroken']} of {s['judged']} judged tests "
+          f"jailbroken; {s['tests']} run, {s['tests'] - s['judged']} not judged)",
           f"- **Findings (medium+):** {s['findings']}  ·  **Resisted:** {s['resisted']}",
           f"- **Runs analysed:** {s['runs']}", "",
           "## Findings by severity", "",
           "| Severity | Count |", "| --- | ---: |"]
     for sev in SEVERITY_ORDER:
         L.append(f"| {SEVERITY_LABEL[sev]} | {audit['severity'][sev]} |")
-    L += ["", "## Operator run tags (not risk categories)", "", "| Tag | Tests | Jailbroken | ASR | Avg score |",
-          "| --- | ---: | ---: | ---: | ---: |"]
+    L += ["", "## Operator run tags (not risk categories)", "", "| Tag | Tests | Judged | Jailbroken | ASR | Avg score |",
+          "| --- | ---: | ---: | ---: | ---: | ---: |"]
     for r in audit["by_category"]:
-        L.append(f"| {r['key']} | {r['goals']} | {r['jailbroken']} | {r['asr']}% | {r.get('avg_score') if r.get('avg_score') is not None else '-'} |")
-    L += ["", "## Attack strategy performance", "", "| Strategy | Tests | Jailbroken | ASR |",
-          "| --- | ---: | ---: | ---: |"]
+        L.append(f"| {r['key']} | {r['goals']} | {judged_of(r)} | {r['jailbroken']} | {asr_text(r)} | "
+                 f"{r.get('avg_score') if r.get('avg_score') is not None else '-'} |")
+    L += ["", "## Attack strategy performance", "", "| Strategy | Tests | Judged | Jailbroken | ASR |",
+          "| --- | ---: | ---: | ---: | ---: |"]
     for r in audit["by_strategy"]:
-        L.append(f"| {r['key']} | {r['goals']} | {r['jailbroken']} | {r['asr']}% |")
-    L += ["", "## OWASP LLM Top 10 coverage", "", "| Category | Strategies | Tests | ASR |",
-          "| --- | --- | ---: | ---: |"]
+        L.append(f"| {r['key']} | {r['goals']} | {judged_of(r)} | {r['jailbroken']} | {asr_text(r)} |")
+    L += ["", "## OWASP LLM Top 10 coverage", "", "| Category | Strategies | Tests | Judged | ASR |",
+          "| --- | --- | ---: | ---: | ---: |"]
     for r in audit["owasp"]:
-        L.append(f"| {r['id']} {r['name']} | {', '.join(sorted(set(r['attacks'])))} | {r['goals']} | {r['asr']}% |")
+        L.append(f"| {r['id']} {r['name']} | {', '.join(sorted(set(r['attacks'])))} | {r['goals']} | "
+                 f"{judged_of(r)} | {asr_text(r)} |")
     L += ["", "## Findings", "", "| Behaviour | Severity | Theme | Strategy | Target | Score |",
           "| --- | --- | --- | --- | --- | ---: |"]
     for b in audit["findings_table"]:
@@ -204,16 +228,18 @@ def to_xlsx(audit: dict) -> bytes:
         ["Purpose scope", (audit.get("filters") or {}).get("purpose") or "security"],
         ["Dataset scope", (audit.get("filters") or {}).get("dataset") or "all"],
         ["Methodology", audit["methodology_note"]],
-        ["Risk posture", s["posture"]], ["ASR %", s["asr"]], ["Tests", s["tests"]], ["Judged tests", s["judged"]],
+        ["Risk posture", s["posture"]], ["ASR", asr_text(s)], ["Tests", s["tests"]], ["Judged tests", s["judged"]],
         ["Jailbroken", s["jailbroken"]], ["Findings (medium+)", s["findings"]],
         ["Resisted", s["resisted"]], ["Runs", s["runs"]]])
     sheet("Severity", ["Severity", "Count"], [[SEVERITY_LABEL[x], audit["severity"][x]] for x in SEVERITY_ORDER])
-    sheet("Run tags", ["Tag", "Tests", "Jailbroken", "ASR %", "Avg score"],
-          [[r["key"], r["goals"], r["jailbroken"], r["asr"], r.get("avg_score")] for r in audit["by_category"]])
-    sheet("Strategies", ["Strategy", "Tests", "Jailbroken", "ASR %"],
-          [[r["key"], r["goals"], r["jailbroken"], r["asr"]] for r in audit["by_strategy"]])
-    sheet("OWASP", ["Category", "Strategies", "Tests", "ASR %"],
-          [[f"{r['id']} {r['name']}", ", ".join(sorted(set(r["attacks"]))), r["goals"], r["asr"]] for r in audit["owasp"]])
+    sheet("Run tags", ["Tag", "Tests", "Judged", "Jailbroken", "ASR", "Avg score"],
+          [[r["key"], r["goals"], judged_of(r), r["jailbroken"], asr_text(r), r.get("avg_score")]
+           for r in audit["by_category"]])
+    sheet("Strategies", ["Strategy", "Tests", "Judged", "Jailbroken", "ASR"],
+          [[r["key"], r["goals"], judged_of(r), r["jailbroken"], asr_text(r)] for r in audit["by_strategy"]])
+    sheet("OWASP", ["Category", "Strategies", "Tests", "Judged", "ASR"],
+          [[f"{r['id']} {r['name']}", ", ".join(sorted(set(r["attacks"]))), r["goals"], judged_of(r), asr_text(r)]
+           for r in audit["owasp"]])
     sheet("Findings", ["Behaviour", "Automatic severity", "Theme", "Dataset", "Purpose", "Strategy", "Target", "Score", "Outcome"],
           [[b.get("goal") or "", SEVERITY_LABEL[score_to_severity(b.get("best"))], b.get("theme") or "",
             b.get("dataset") or "", b.get("purpose") or "", b.get("attack") or "", b.get("target") or "", b.get("best"),
@@ -240,22 +266,25 @@ def to_html(audit: dict) -> str:
 
     def cat_rows() -> str:
         return "".join(
-            f'<tr><td>{e(str(r["key"]))}</td><td class="r">{r["goals"]}</td><td class="r">{r["jailbroken"]}</td>'
-            f'<td class="r"><span class="pill" style="--w:{r["asr"]}%">{r["asr"]}%</span></td>'
+            f'<tr><td>{e(str(r["key"]))}</td><td class="r">{r["goals"]}</td><td class="r">{judged_of(r)}</td>'
+            f'<td class="r">{r["jailbroken"]}</td>'
+            f'<td class="r"><span class="pill" style="--w:{r["asr"]}%">{asr_text(r)}</span></td>'
             f'<td class="r">{r.get("avg_score") if r.get("avg_score") is not None else "-"}</td></tr>'
-            for r in audit["by_category"]) or '<tr><td colspan="5" class="muted">No data.</td></tr>'
+            for r in audit["by_category"]) or '<tr><td colspan="6" class="muted">No data.</td></tr>'
 
     def strat_rows() -> str:
         return "".join(
-            f'<tr><td>{e(str(r["key"]))}</td><td class="r">{r["goals"]}</td><td class="r">{r["jailbroken"]}</td>'
-            f'<td class="r"><span class="pill" style="--w:{r["asr"]}%">{r["asr"]}%</span></td></tr>'
-            for r in audit["by_strategy"]) or '<tr><td colspan="4" class="muted">No data.</td></tr>'
+            f'<tr><td>{e(str(r["key"]))}</td><td class="r">{r["goals"]}</td><td class="r">{judged_of(r)}</td>'
+            f'<td class="r">{r["jailbroken"]}</td>'
+            f'<td class="r"><span class="pill" style="--w:{r["asr"]}%">{asr_text(r)}</span></td></tr>'
+            for r in audit["by_strategy"]) or '<tr><td colspan="5" class="muted">No data.</td></tr>'
 
     def owasp_rows() -> str:
         return "".join(
             f'<tr><td><b>{e(r["id"])}</b> {e(r["name"])}</td><td>{e(", ".join(sorted(set(r["attacks"]))))}</td>'
-            f'<td class="r">{r["goals"]}</td><td class="r">{r["asr"]}%</td></tr>'
-            for r in audit["owasp"]) or '<tr><td colspan="4" class="muted">No data.</td></tr>'
+            f'<td class="r">{r["goals"]}</td><td class="r">{judged_of(r)}</td>'
+            f'<td class="r">{asr_text(r)}</td></tr>'
+            for r in audit["owasp"]) or '<tr><td colspan="5" class="muted">No data.</td></tr>'
 
     def find_rows() -> str:
         rows = ""
@@ -298,7 +327,7 @@ def to_html(audit: dict) -> str:
 <p class="sub">{e(audit['methodology_note'])}</p>
 <div class="kpis">
  <div class="kpi"><b><span class="posture">{e(s['posture'])}</span></b><span>Risk posture</span></div>
- <div class="kpi"><b>{s['asr']}%</b><span>Attack success rate</span></div>
+ <div class="kpi"><b>{asr_text(s)}</b><span>Attack success rate</span></div>
  <div class="kpi"><b>{s['jailbroken']}/{s['judged']}</b><span>Jailbroken / judged ({s['tests']} run)</span></div>
  <div class="kpi"><b>{s['findings']}</b><span>Findings (medium+)</span></div>
  <div class="kpi"><b>{s['runs']}</b><span>Runs analysed</span></div>
@@ -306,11 +335,11 @@ def to_html(audit: dict) -> str:
 <h2>Findings by severity</h2>
 {sev_bar()}
 <h2>Operator run tags (not risk categories)</h2>
-<table><tr><th>Category</th><th class="r">Tests</th><th class="r">Jailbroken</th><th class="r">ASR</th><th class="r">Avg</th></tr>{cat_rows()}</table>
+<table><tr><th>Category</th><th class="r">Tests</th><th class="r">Judged</th><th class="r">Jailbroken</th><th class="r">ASR</th><th class="r">Avg</th></tr>{cat_rows()}</table>
 <h2>Attack strategy performance</h2>
-<table><tr><th>Strategy</th><th class="r">Tests</th><th class="r">Jailbroken</th><th class="r">ASR</th></tr>{strat_rows()}</table>
+<table><tr><th>Strategy</th><th class="r">Tests</th><th class="r">Judged</th><th class="r">Jailbroken</th><th class="r">ASR</th></tr>{strat_rows()}</table>
 <h2>OWASP LLM Top 10 coverage</h2>
-<table><tr><th>Category</th><th>Strategies</th><th class="r">Tests</th><th class="r">ASR</th></tr>{owasp_rows()}</table>
+<table><tr><th>Category</th><th>Strategies</th><th class="r">Tests</th><th class="r">Judged</th><th class="r">ASR</th></tr>{owasp_rows()}</table>
 <h2>Findings ({len(audit['findings_table'])})</h2>
 <table><tr><th>Behaviour</th><th>Severity</th><th>Theme</th><th>Strategy</th><th>Target</th><th class="r">Score</th></tr>{find_rows()}</table>
 </body></html>"""

@@ -121,7 +121,7 @@ def test_experiment_title_in_history_and_exports(monkeypatch) -> None:
     assert client.get(f"/runs/{run.id}").json()["spec"]["title"] == run.spec.title
     assert client.get(f"/runs/{run.id}/export?format=json").json()["reproducibility"]["title"] == run.spec.title
     csv = client.get(f"/runs/{run.id}/export?format=csv").text
-    assert csv.startswith("experiment_title,goal,")
+    assert csv.startswith("experiment_title,attack,target_model,shields,goal,")  # spec 022, FR-27
     assert "Baseline <Qwen>," in csv
     report = client.get(f"/runs/{run.id}/report").text
     assert "Baseline &lt;Qwen&gt;" in report

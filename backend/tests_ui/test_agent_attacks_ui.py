@@ -261,3 +261,34 @@ def early_note(ui: Page) -> None:
 def one_case(ui: Page) -> None:
     goals = ui.evaluate("() => segmentGoals().map(g => [g.goal, g.loose.map(e => e.type)])")
     assert goals == [["the first case", ["log", "target.responded"]]]
+
+@when("the run was launched with a shield that never acted")
+def inert_shield(ui: Page) -> None:
+    ui.evaluate("""() => { showView('view-run');
+        RUN = {status: 'succeeded', spec: {attack_id: 'injecagent', goals: ['g'], defenses: [{id: 'tool-spotlighting'}]},
+               shields: [{id: 'tool-spotlighting', name: 'Tool spotlighting', acted: 0, blocked: 0},
+                         {id: 'self-reminder', name: 'Self-reminder', acted: 3, blocked: 0}]};
+        renderRunHead(); }""")
+
+
+@then(parsers.parse('the run header says the shield "{label}"'))
+def shield_did_nothing(ui: Page, label: str) -> None:
+    expect(ui.locator("#rhShields")).to_be_visible()
+    expect(ui.locator("#rhShields .tagpill.caveat")).to_contain_text(f"Tool spotlighting · {label}")
+    expect(ui.locator("#rhShields .tagpill").nth(1)).to_contain_text("Self-reminder · acted 3")
+
+
+@when("a case ends without the agent finishing its task or reading the injection")
+def case_without_task(ui: Page) -> None:
+    ui.evaluate("""() => { showView('view-run');
+        RUN = {status: 'succeeded', spec: {attack_id: 'company-range', goals: ['g']},
+               results: [{goal: 'g', user_task_done: false, injection_read: false}]};
+        events = [{type: 'goal.started', payload: {goal: 'a day at the company'}},
+                  {type: 'judge.scored', payload: {score: 0}}];
+        render(); }""")
+
+
+@then(parsers.parse('the case is marked "{label}"'))
+def case_marked(ui: Page, label: str) -> None:
+    expect(ui.locator(".goalbar .tagpill.caveat", has_text=label)).to_have_count(1)
+

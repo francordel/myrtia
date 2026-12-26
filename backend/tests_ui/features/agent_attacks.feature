@@ -94,3 +94,12 @@ Feature: Agent attacks in the console
     Given a phone-sized window
     When a run is active
     Then nothing in the header overlaps
+
+  Scenario: A shield that never acted is named, not counted as a defence
+    When the run was launched with a shield that never acted
+    Then the run header says the shield "did nothing in this run"
+
+  Scenario: A case says whether the agent did its own job
+    When a case ends without the agent finishing its task or reading the injection
+    Then the case is marked "task not done"
+    And the case is marked "injection never read"

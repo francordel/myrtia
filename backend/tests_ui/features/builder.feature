@@ -38,3 +38,20 @@ Feature: Graph builder
     Then the live view shows a target response
     And the live view shows a judge score
     And the run ends as finished
+
+  Scenario: An impatient double click starts only one run
+    Given the Myrtia console is open
+    And every agent uses the simulated model
+    When I click launch three times in a row
+    Then only one run was requested
+
+  Scenario: Every topology can be reached on a phone
+    Given the Myrtia console is open
+    And a phone-sized window
+    Then the topology strip can be scrolled to its last button
+
+  Scenario: The guided demo can be finished on a short window
+    Given the Myrtia console is open
+    And a short window
+    When I follow the guided demo to its end
+    Then every step offered a way forward
