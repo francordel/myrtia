@@ -42,6 +42,8 @@ Ten other attacks had the same free-text fields, so the fix is in the form, not 
 - **FR-5** — WHEN a run ends, THE SYSTEM SHALL say in the closing panel how many cases reached the
   attacker's goal, how many resisted and how many were left unjudged, so what was shown needs no second
   screen to read.
+- **FR-6** — THE SYSTEM's guided demo SHALL show the company that runs in containers, including the query
+  on its database that decides the case, so the use case can be shown with no Docker and no model.
 
 ## Out of scope
 
@@ -55,6 +57,8 @@ Ten other attacks had the same free-text fields, so the fix is in the form, not 
   `variants` at all.
 - A finished run says "3 cases · 0 reached the attacker's goal · 0 resisted · 3 not judged" where that is
   what happened.
+- The guided demo reaches a card that shows one real case of the company range and the SQL check that
+  scored it.
 - With Docker stopped, the form says so and names the fix before anything is launched; with Docker ready,
   it says whether the image still has to be built.
 - `GET /docker` answers in all four states (absent, not running, ready, image missing) without hanging.

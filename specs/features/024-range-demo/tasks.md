@@ -13,5 +13,8 @@
   Done when: the suite fails on a field that describes its values instead of offering them.
 - [x] **T5 — What the run found, in one line** (FR-5)
   Done when: the closing panel counts the cases that reached the goal, resisted and were left unjudged.
-- [x] **T6 — Seen in the browser** (FR-2, FR-3, FR-5)
+- [x] **T6 — The demo shows the company** (FR-6)
+  Done when: the guided demo has a card with a real case and its database check, and the suite fails if
+  the demo stops mentioning it.
+- [x] **T7 — Seen in the browser** (FR-2, FR-3, FR-5, FR-6)
   Done when: two UI scenarios tick a department and read the Docker line in Chromium.

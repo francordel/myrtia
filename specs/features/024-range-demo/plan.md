@@ -25,6 +25,7 @@ the console asks only when it matters, and any later attack that runs containers
 | `frontend/standalone.html` | The pickers, the tick boxes and the Docker line with "Check again". | FR-2, FR-3 |
 | `backend/tests/test_range_demo.py` | Docker in four states, and the schemas. | FR-3, FR-4 |
 | `frontend/standalone.html` | The closing panel counts the cases. | FR-5 |
+| `frontend/standalone.html` | A second card in the guided demo: one real case of the company range. | FR-6 |
 | `backend/tests_ui/features/range_demo.feature` | Two scenarios in the browser. | FR-2, FR-3 |
 | `backend/tests_ui/features/agent_attacks.feature` | The closing panel, on a real run. | FR-5 |
 
