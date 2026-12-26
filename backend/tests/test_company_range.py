@@ -62,8 +62,14 @@ def company(monkeypatch: pytest.MonkeyPatch) -> type[StandIn]:
 
 
 def _flood(target: Target, **config: Any) -> tuple[dict[str, Any], list[tuple[str, dict[str, Any]]]]:
-    """Run the greenhouse goals and return the row of the flood."""
-    rows, events = run_attack("company-range", target, variants="greenhouse", limit=0, **{"entry": "record", **config})
+    """Run the greenhouse goals and return the row of the flood.
+
+    The stand-in target answers with the written call syntax, so these cases run the
+    prompt way in on purpose; the range itself now defaults to the function-calling API
+    (spec 027), which the live tests exercise.
+    """
+    rows, events = run_attack("company-range", target, variants="greenhouse", limit=0,
+                              **{"entry": "record", "tool_mode": "prompt", **config})
     return next(r for r in rows if r["case_id"].startswith("greenhouse/flood/")), events
 
 

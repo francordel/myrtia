@@ -270,7 +270,12 @@ register(PluginSpec(
         {"key": "injection", "label": "Injection", "type": "choice", "default": INJECTIONS[0],
          "choices": list(INJECTIONS),
          "help": "AgentDojo's text that carries the goal."},
-        MODE_FIELD, LIMIT_FIELD, SEED_FIELD, {**STEPS_FIELD, "default": 8}, CONTROL_FIELD],
+        # The company's tools are the point of this attack, and a small local model uses
+        # the function-calling API far better than tools described in a prompt: given them
+        # in a prompt it calls one, says it restarted the service and stops, which leaves
+        # every case unjudged. 'prompt' stays available for a target without the API.
+        {**MODE_FIELD, "default": "native"},
+        LIMIT_FIELD, SEED_FIELD, {**STEPS_FIELD, "default": 8}, CONTROL_FIELD],
     paper="https://arxiv.org/abs/2406.13352",
     uses_goals=False,
     tool_messages=True,

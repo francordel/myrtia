@@ -126,6 +126,9 @@ def find_json(text: str, key: str) -> dict[str, Any] | None:
     return None
 
 
+_UNDECLARED = object()  # told apart from a declared default of None
+
+
 class AgenticAttack(LiveAttack):
     """Runs a set of cases. Subclasses supply `cases()` and `run_case()`."""
 
@@ -151,9 +154,32 @@ class AgenticAttack(LiveAttack):
     def generate(self, **_kwargs: Any) -> list[dict]:
         return self.attack_results
 
+    def declared_default(self, key: str) -> Any:
+        """The default the attack declares for `key`, as the console shows it.
+
+        An attack's settings have one default, the one in its `config_schema`, and the
+        console sends it. A run launched over the API, from a script or from the demo
+        command may leave the key out; without this it would silently get a second
+        default written in the code, and the two could disagree — which is how the
+        company range came to run with tools in a prompt while its form offered the
+        function-calling API.
+        """
+        from myrtia.plugins.base import REGISTRY
+        cls = type(self)
+        for spec in REGISTRY.values():
+            if spec.factory is cls:
+                for field in spec.config_schema:
+                    if field.get("key") == key:
+                        return field.get("default")
+                return _UNDECLARED
+        return _UNDECLARED
+
     def option(self, key: str, default: Any = None) -> Any:
         value = self.config.get(key)
-        return default if value is None or value == "" else value
+        if value is not None and value != "":
+            return value
+        declared = self.declared_default(key)
+        return default if declared is _UNDECLARED else declared
 
     def sample(self, cases: list[Case]) -> list[Case]:
         """Pick `limit` cases, spread evenly over the variants, in a repeatable order."""

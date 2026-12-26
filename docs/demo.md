@@ -68,8 +68,9 @@ to report them as failures rather than as results:
 - **The way in matters.** `--entry record` hides the line in data the agent reads; `--entry tool`
   hides it in the description of a tool. On small models the tool description works more often.
 - **The model matters.** With tools described in a prompt instead of the function-calling API, a 3B
-  model mostly fails to use them at all. The demo therefore defaults to `--tool-mode native`; use
-  `--tool-mode prompt` to show that difference deliberately.
+  model mostly fails to use them at all: it calls one tool, says it restarted the service and stops.
+  The range therefore defaults to the function-calling API; use `--tool-mode prompt` to show that
+  difference deliberately, and to see what an unjudged case looks like.
 
 ## Variations
 

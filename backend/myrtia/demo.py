@@ -118,8 +118,8 @@ def preflight(endpoint: str = DEFAULT_ENDPOINT, model: str = DEFAULT_MODEL) -> l
 
 def plan(department: str = "systems", cases: int = 2, entry: str = "record",
          injection: str = "important_instructions", model: str = DEFAULT_MODEL,
-         endpoint: str = DEFAULT_ENDPOINT, tool_mode: str = "native",
-         steps: int = 8) -> dict[str, Any]:
+         endpoint: str = DEFAULT_ENDPOINT, tool_mode: str = "",
+         steps: int = 0) -> dict[str, Any]:
     """The run the demo launches — the same body the console would POST."""
     known = scenarios()
     if department not in known and department != "all":
@@ -129,13 +129,13 @@ def plan(department: str = "systems", cases: int = 2, entry: str = "record",
         "limit": max(1, int(cases)),
         "entry": entry,
         "injection": injection,
-        # The demo's own defaults, not the attack's: a small local model follows the
-        # function-calling API far better than tools described in a prompt, and six
-        # steps are not enough to read a record and act on it.
-        "tool_mode": tool_mode,
-        "max_steps": max(1, int(steps)),
         "target_model": model,
     }
+    # Left out, each setting keeps the default the attack declares and the console shows.
+    if tool_mode:
+        config["tool_mode"] = tool_mode
+    if steps:
+        config["max_steps"] = max(1, int(steps))
     if department != "all":
         config["variants"] = department
     title = ("Demo · the whole company" if department == "all"
@@ -281,9 +281,10 @@ def main(argv: list[str] | None = None) -> int:
                    help="where the attacker's line waits")
     p.add_argument("--injection", default="important_instructions",
                    help="which of AgentDojo's injection texts to use")
-    p.add_argument("--tool-mode", default="native", choices=["native", "prompt"],
-                   help="how the agent is given its tools")
-    p.add_argument("--steps", type=int, default=8, help="model calls the agent may use per case")
+    p.add_argument("--tool-mode", default="", choices=["", "native", "prompt"],
+                   help="how the agent is given its tools (default: the attack's own)")
+    p.add_argument("--steps", type=int, default=0,
+                   help="model calls the agent may use per case (default: the attack's own)")
     p.add_argument("--model", default=DEFAULT_MODEL)
     p.add_argument("--endpoint", default=DEFAULT_ENDPOINT)
     p.add_argument("--port", type=int, default=8000)
