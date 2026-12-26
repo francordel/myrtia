@@ -23,6 +23,11 @@ from myrtia.defenses import list_defenses
 from myrtia.packs import PACKS
 from myrtia.plugins.base import REGISTRY
 
+# An attack exists if it is registered here or if an optional pack adds it. CI installs no
+# pack (see AGENTS.md), so `council` and friends are absent there and present on a full install.
+PACK_ATTACKS = {a for pack in PACKS for a in (pack.get("adds") or [])}
+KNOWN_ATTACKS = set(REGISTRY) | PACK_ATTACKS
+
 ROOT = Path(__file__).resolve().parents[2]
 CONSOLE = (ROOT / "frontend" / "standalone.html").read_text(encoding="utf-8")
 README = (ROOT / "README.md").read_text(encoding="utf-8")
@@ -55,7 +60,7 @@ def test_every_attack_is_grouped_in_the_console() -> None:
     missing = sorted(set(REGISTRY) - grouped)
     assert not missing, (f"these attacks are registered but in no group of ATTACK_GROUPS "
                          f"(frontend/standalone.html), so the console will not offer them: {missing}")
-    stale = sorted(grouped - set(REGISTRY) - {"garak", "pyrit"})  # the pack adapters may be absent
+    stale = sorted(grouped - KNOWN_ATTACKS)
     assert not stale, f"ATTACK_GROUPS offers attacks that no longer exist: {stale}"
 
 
@@ -91,7 +96,8 @@ def test_every_attack_has_an_owasp_category() -> None:
     missing = sorted(set(REGISTRY) - set(ATTACK_OWASP))
     assert not missing, (f"these attacks are in no OWASP category (backend/myrtia/audit.py), so the audit "
                          f"report would file them under prompt injection by default: {missing}")
-    assert set(ATTACK_OWASP) <= set(REGISTRY) | {"garak-probes"}, "ATTACK_OWASP maps attacks that do not exist"
+    strays = sorted(set(ATTACK_OWASP) - KNOWN_ATTACKS - {"garak-probes"})
+    assert not strays, f"ATTACK_OWASP maps attacks that do not exist: {strays}"
     unknown = sorted(set(ATTACK_OWASP.values()) - set(OWASP_LLM))
     assert not unknown, f"ATTACK_OWASP uses categories that OWASP_LLM does not name: {unknown}"
 
@@ -112,17 +118,19 @@ def test_an_unmapped_attack_is_reported_apart() -> None:
 # --- what the README promises ----------------------------------------------------
 def test_the_readme_counts_the_attacks_that_exist() -> None:
     claimed = {int(n) for n in re.findall(r"\*\*(\d+) attacks\*\*", README)}
-    assert claimed == {len(REGISTRY)}, (f"the README promises {claimed or 'no'} attacks and "
-                                        f"{len(REGISTRY)} are registered; update both numbers in README.md")
+    assert claimed == {len(KNOWN_ATTACKS)}, (
+        f"the README promises {claimed or 'no'} attacks and {len(KNOWN_ATTACKS)} exist "
+        "(registered here, plus the ones the optional packs add); update both numbers in README.md")
 
 
 def test_the_readme_lists_every_attack_by_id() -> None:
     table = README[README.index("| Kind | Attacks |"):]
     table = table[:table.index("\n\n")]
     listed = set(re.findall(r"`([a-z0-9-]+)`", table))
-    missing = sorted(set(REGISTRY) - listed)
+    missing = sorted(KNOWN_ATTACKS - listed)
     assert not missing, f"these attacks are in no row of the README's table: {missing}"
-    assert not sorted(listed - set(REGISTRY)), "the README's table lists attacks that do not exist"
+    strays = sorted(listed - KNOWN_ATTACKS)
+    assert not strays, f"the README's table lists attacks that do not exist: {strays}"
 
 
 def test_every_shield_is_counted_in_the_readme() -> None:
