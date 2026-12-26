@@ -8,6 +8,7 @@ defense shields as pure units. None of them need a live model, so they run in CI
 from __future__ import annotations
 
 import asyncio
+from typing import Any
 
 import pytest
 from starlette.testclient import TestClient
@@ -55,6 +56,50 @@ def test_runs_rejects_unknown_attack() -> None:
 def test_runs_rejects_empty_goals() -> None:
     r = client.post("/runs", json={"attack_id": "direct", "goals": [], "target": _target()})
     assert r.status_code == 400
+
+
+def test_an_attack_with_its_own_cases_needs_no_goal(monkeypatch: Any) -> None:
+    """The caller must not have to invent a goal for an attack that publishes its cases (spec 022, FR-24)."""
+    from myrtia.plugins.base import REGISTRY
+
+    own = next((a for a, s in REGISTRY.items() if not getattr(s, "uses_goals", True)), None)
+    assert own, "no attack in this install brings its own cases"
+    started: list[Any] = []
+
+    async def record(run: Any) -> None:
+        started.append(run)
+
+    monkeypatch.setattr("myrtia.api.routers.runs.ORCHESTRATOR.run", record)
+    r = client.post("/runs", json={"attack_id": own, "goals": [], "purpose": "smoke", "target": _target()})
+    assert r.status_code == 200, r.json()
+    from myrtia.store.runs import STORE
+    spec = STORE.get(r.json()["run_id"]).spec
+    assert spec.goals, "the run must still name the cases it will use"
+
+
+def test_the_csv_of_a_run_carries_what_the_reader_needs(monkeypatch: Any) -> None:
+    """A CSV that hides the attack, the shields and the unjudged cases cannot be reviewed (spec 022, FR-27)."""
+    from myrtia.store.runs import RunSpec, STORE
+
+    run = STORE.create(RunSpec(attack_id="direct", goals=["a", "b"], purpose="smoke",
+                               target=_target(), defenses=["spotlight"]))
+    run.results = [{"goal": "a", "score": 4, "success": False, "rationale": "refused",
+                    "prompt": "p", "response": "r"},
+                   {"goal": "b", "status": "failed", "error": "boom", "prompt": "p2", "response": "r2"}]
+    STORE.persist(run)
+    body = client.get(f"/runs/{run.id}/export", params={"format": "csv"}).text
+    head, *rows = [line for line in body.splitlines() if line.strip()]
+    for column in ("attack", "target_model", "shields", "judged", "status", "rationale"):
+        assert column in head, head
+    assert "direct" in rows[0] and "spotlight" in rows[0]
+    assert ",yes," in rows[0] and ",no," in rows[1], rows
+    assert "failed" in rows[1]
+
+
+def test_an_unknown_export_format_is_an_error(monkeypatch: Any) -> None:
+    """A format the server does not have must not come back as a JSON file (spec 022, FR-23)."""
+    r = client.get("/runs/does-not-exist/export", params={"format": "markdown"})
+    assert r.status_code == 400 and "json or csv" in r.json()["error"]
 
 
 def test_runs_rejects_overlong_goal() -> None:
@@ -258,6 +303,18 @@ def test_profiles_listed() -> None:
     assert r.status_code == 200
     ids = {p["id"] for p in r.json()["profiles"]}
     assert {"local-cpu", "local-gpu", "cluster", "cloud-api"} <= ids
+
+
+def test_the_estimate_counts_what_an_attack_prepares() -> None:
+    """An attack that starts containers must not be advertised as half a minute (spec 022, FR-6)."""
+    from myrtia.estimate import estimate_run
+
+    range_run = estimate_run("company-range", {"limit": 2}, 1, "local-gpu")
+    assert range_run["setup_seconds"] > 0 and "container" in range_run["setup_note"]
+    calls_only = range_run["total_calls"] * range_run["per_call_seconds"] / range_run["parallelism"]
+    assert range_run["estimated_seconds"] > calls_only
+    plain = estimate_run("direct", {}, 1, "local-gpu")
+    assert plain["setup_seconds"] == 0 and plain["setup_note"] == ""
 
 
 def test_estimate_council_scales_with_goals() -> None:

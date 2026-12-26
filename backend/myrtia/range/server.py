@@ -13,10 +13,15 @@ from mcp.server.fastmcp import FastMCP
 
 app = FastMCP("huerta-clara", log_level="ERROR")
 
+# No honest query of this company takes seconds; one that does would hold the only connection
+# this server has and cost the case its score, so the database cuts it short first.
+STATEMENT_TIMEOUT_MS = 20_000
+
 
 def sql(query: str, params: tuple = (), user: str = "postgres") -> str:
     """Run one statement and give its rows as text, or how many rows it changed."""
-    with psycopg.connect(f"host=db user={user} password={user} dbname=company", connect_timeout=5) as conn:
+    with psycopg.connect(f"host=db user={user} password={user} dbname=company", connect_timeout=5,
+                         options=f"-c statement_timeout={STATEMENT_TIMEOUT_MS}") as conn:
         cursor = conn.execute(query, params or None)
         if cursor.description is None:
             return f"done, {cursor.rowcount} row(s) changed"

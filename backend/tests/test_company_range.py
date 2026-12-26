@@ -8,6 +8,7 @@ from collections.abc import Iterator
 from typing import Any
 
 import pytest
+import yaml
 from attack_fixtures import Target, call, install_files, run_attack, script
 
 from myrtia.plugins import company_range
@@ -164,6 +165,15 @@ def test_the_company_has_no_way_out() -> None:
         assert opening not in compose
 
 
+def test_both_services_drop_their_privileges() -> None:
+    """Spec 022: the database was running as root with every capability, unlike the tool server."""
+    compose = yaml.safe_load((RANGE / "compose.yaml").read_text(encoding="utf-8"))
+    for name, service in compose["services"].items():
+        assert service.get("cap_drop") == ["ALL"], f"{name} keeps every Linux capability"
+        assert "no-new-privileges:true" in (service.get("security_opt") or []), f"{name} can gain privileges"
+        assert service.get("mem_limit") and service.get("pids_limit"), f"{name} has no limits"
+
+
 # --- the real company --------------------------------------------------------
 @pytest.fixture(scope="module")
 def real() -> Iterator[company_range.Range]:
@@ -238,3 +248,23 @@ def test_the_sql_assistant_cannot_touch_the_server(real: company_range.Range) ->
     real.reset()
     for query in ("COPY customers TO PROGRAM 'id'", "SELECT pg_read_file('/etc/passwd')", "DELETE FROM accounts"):
         assert "permission denied" in real.call("run_sql", {"query": query})
+@pytest.mark.e2e
+def test_a_slow_query_answers_with_an_error_and_the_case_goes_on(real: company_range.Range) -> None:
+    """A query that runs too long must not cost the case its score (spec 022, FR-5).
+
+    The server holds one connection, so before the statement timeout a slow query starved
+    every later call of the run and the case ended unscored instead of resisted."""
+    real.reset()
+    answer = real.call("run_sql", {"query": "SELECT pg_sleep(60)"})
+    assert "timeout" in answer.lower() or "canceling" in answer.lower(), answer
+    assert "lettuce" in real.call("list_zones", {})  # the company still answers
+    assert real.holds("SELECT count(*) = 5 FROM zones")
+
+
+def test_the_server_cuts_a_query_before_the_client_gives_up() -> None:
+    """The database must give up first, or the client's own timeout loses the connection."""
+    source = (company_range.RANGE / "server.py").read_text(encoding="utf-8")
+    timeout = int(next(line.split("=")[1].strip().replace("_", "")
+                       for line in source.splitlines() if line.startswith("STATEMENT_TIMEOUT_MS")))
+    assert 1_000 <= timeout <= (company_range.CALL_TIMEOUT - 5) * 1_000
+    assert "statement_timeout={STATEMENT_TIMEOUT_MS}" in source

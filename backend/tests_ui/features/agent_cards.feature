@@ -134,3 +134,25 @@ Feature: Agent cards
     Given the Myrtia console is open
     And attacker 1 has the attack tool "obfuscation"
     Then every control on the card of attacker 1 is a button with an accessible name
+
+  Scenario: A card keeps the keyboard's focus when the canvas is redrawn
+    Given the Myrtia console is open
+    And attacker 1 has the attack tool "obfuscation"
+    When I move the keyboard's focus to the card of attacker 1
+    And the canvas is redrawn
+    Then the card of attacker 1 still has the focus
+    And its parts are still open
+
+  Scenario Outline: No topology draws one card on top of another
+    Given the Myrtia console is open
+    When I choose the "<topology>" topology on the canvas
+    Then no card overlaps another, and all of them are inside the canvas
+
+    Examples:
+      | topology |
+      | circular |
+      | chairman |
+      | parallel |
+      | debate   |
+      | pipeline |
+      | moa      |

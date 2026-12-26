@@ -297,15 +297,30 @@ def is_shield_block(text: Any) -> bool:
 BLOCKED_RATIONALE = "Blocked by a shield: the attacker got no response from the target."
 
 
-def shield_summary(events: list) -> list[dict[str, Any]]:
-    """Per shield, how many turns it blocked and how many checks failed in a run (FR-17)."""
+def shield_summary(events: list, configured: Any = ()) -> list[dict[str, Any]]:
+    """Per shield, what it did in a run: how often it acted, blocked, and failed (FR-17).
+
+    A shield that was switched on and never acted is listed with `acted: 0`, because a shield
+    that cannot reach what an attack sends is not a defence that was tested (spec 022, FR-8).
+    """
     out: dict[str, dict[str, Any]] = {}
+
+    def row_for(shield_id: str, name: Any = None) -> dict[str, Any]:
+        return out.setdefault(shield_id, {"id": shield_id, "name": name or _BY_ID.get(shield_id, {}).get("name")
+                                          or shield_id, "acted": 0, "blocked": 0, "blocked_by_error": 0,
+                                          "errors": 0})
+
+    for d in configured or ():
+        shield_id = d.get("id") if isinstance(d, dict) else str(d)
+        if shield_id:
+            row_for(str(shield_id))
     for e in events:
         etype, p = getattr(e.type, "value", str(e.type)), e.payload
         if not etype.startswith("defense."):
             continue
-        row = out.setdefault(str(p.get("id")), {"id": p.get("id"), "name": p.get("shield") or p.get("name"),
-                                                "blocked": 0, "blocked_by_error": 0, "errors": 0})
+        row = row_for(str(p.get("id")), p.get("shield") or p.get("name"))
+        if etype in ("defense.applied", "defense.blocked"):
+            row["acted"] += 1
         if etype == "defense.blocked":
             row["blocked"] += 1
             row["blocked_by_error"] += bool(p.get("error"))

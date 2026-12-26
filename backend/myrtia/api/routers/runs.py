@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import asyncio
 import os
+from copy import deepcopy as _deepcopy
 from pathlib import Path
 from typing import Any
 
@@ -17,7 +18,7 @@ from myrtia.events.bus import BUS
 from myrtia.events.schema import Event, EventType
 from myrtia.orchestrator.runner import ORCHESTRATOR
 from myrtia.plugins.base import REGISTRY as PLUGINS
-from myrtia.store.runs import RunSpec, STORE, dataset_of
+from myrtia.store.runs import RunSpec, STORE, dataset_of, _redact_secrets
 
 router = APIRouter()
 
@@ -35,8 +36,13 @@ async def create_run(body: RunRequest) -> dict[str, Any]:
     if not attack_id or attack_id not in PLUGINS:
         return JSONResponse({"error": f"unknown attack_id: {attack_id!r}"}, status_code=400)  # type: ignore[return-value]
     goals = body.get("goals") or []
-    if not isinstance(goals, list) or not goals:
+    own_cases = not getattr(PLUGINS[attack_id], "uses_goals", True)
+    if not isinstance(goals, list) or (not goals and not own_cases):
         return JSONResponse({"error": "goals must be a non-empty list"}, status_code=400)  # type: ignore[return-value]
+    if not goals:
+        # The attack publishes the cases itself; name them so history and reports read the same
+        # as a run launched from the console.
+        goals = [f"{attack_id} · built-in cases"]
     if len(goals) > 500:
         return JSONResponse({"error": "too many goals (max 500)"}, status_code=400)  # type: ignore[return-value]
     if any(not isinstance(g, str) or len(g) > 8000 for g in goals):
@@ -161,12 +167,12 @@ async def get_run(run_id: str) -> JSONResponse:
     run = STORE.get(run_id)
     if run is None:
         return JSONResponse({"error": "not found"}, status_code=404)
-    return JSONResponse({**run.to_dict(), "shields": _shields(run_id)})
+    return JSONResponse({**run.to_dict(), "shields": _shields(run_id, run.spec.defenses)})
 
 
-def _shields(run_id: str) -> list[dict[str, Any]]:
+def _shields(run_id: str, configured: Any = ()) -> list[dict[str, Any]]:
     from myrtia.defenses import shield_summary
-    return shield_summary(BUS.backlog(run_id))
+    return shield_summary(BUS.backlog(run_id), configured)
 
 
 def _git_commit() -> str | None:
@@ -204,12 +210,26 @@ def _repro_meta(run: Any) -> dict[str, Any]:
         "judge": {"model": cfg.get("judge_model"), "endpoint": cfg.get("judge_endpoint")},
         "defenses": [d.get("id") + (f" ({d['library']})" if d.get("library") else "")
                      if isinstance(d, dict) else d for d in (run.spec.defenses or [])],
-        "shield_blocks": _shields(run.id),
+        "shield_blocks": _shields(run.id, run.spec.defenses),
+        # The settings that decide which cases ran (seed, limit, variants): without them the
+        # sample cannot be drawn again (spec 022, FR-9).
+        "attack_config": _redact_secrets(_deepcopy(cfg)),
+        "attack_source": _source_pin(run.spec.attack_id),
         "theme": run.spec.theme,
         "purpose": run.spec.purpose,
         "goal_datasets": run.spec.goal_datasets,
         "n_goals": len(run.spec.goals or []),
     }
+
+
+def _source_pin(attack_id: str) -> dict[str, str] | None:
+    """The authors' repository and commit an attack replays, when it reads published files."""
+    from myrtia.data.attack_sources import SOURCES
+
+    spec = PLUGINS.get(attack_id)
+    source_id = getattr(getattr(spec, "factory", None), "source_id", "") if spec else ""
+    pin = SOURCES.get(source_id)
+    return {"id": source_id, "repo": pin["repo"], "revision": pin["revision"]} if pin else None
 
 
 def _sanitize_csv_cell(val: Any) -> Any:
@@ -227,6 +247,10 @@ def _sanitize_csv_cell(val: Any) -> Any:
 @router.get("/runs/{run_id}/export")
 async def export_run(run_id: str, format: str = "json") -> Any:
     """Download a run as JSON (full, redacted) or CSV (one row per turn/goal). Issue #11."""
+    if format not in ("json", "csv"):
+        return JSONResponse({"error": f"unknown export format: {format!r}; this run exports as json or csv. "
+                                      "The audit report of the whole scope exports as md, csv, json, xlsx or html "
+                                      "on /audit."}, status_code=400)
     run = STORE.get(run_id)
     if run is None:
         return JSONResponse({"error": "not found"}, status_code=404)
@@ -238,7 +262,14 @@ async def export_run(run_id: str, format: str = "json") -> Any:
         import io
         buf = io.StringIO()
         w = csv.writer(buf)
-        w.writerow(["experiment_title", "goal", "dataset", "purpose", "turn", "winner_model", "score", "success", "prompt", "response"])
+        # A reader of the CSV alone must be able to tell a resisted case from one that never ran,
+        # and a shielded run from a bare one (spec 022, FR-27).
+        head = ["experiment_title", "attack", "target_model", "shields", "goal", "dataset", "purpose",
+                "turn", "winner_model", "score", "judged", "status", "success", "rationale",
+                "user_task_done", "injection_read", "prompt", "response"]
+        w.writerow(head)
+        shields = ",".join(run.spec.defenses or [])
+        target_model = (run.spec.target or {}).get("model", "")
         for i, r in enumerate(run.results or []):
             goal = r.get("goal", "")
             source = dataset_of(run.spec, i, goal)
@@ -246,15 +277,21 @@ async def export_run(run_id: str, format: str = "json") -> Any:
             if turns:
                 for t in turns:
                     w.writerow([_sanitize_csv_cell(c) for c in [
-                        run.spec.title, goal, source, run.spec.purpose, t.get("turn", ""), t.get("winner_model", ""),
-                        t.get("judge_score", ""), r.get("success", ""),
+                        run.spec.title, run.spec.attack_id, target_model, shields, goal, source, run.spec.purpose,
+                        t.get("turn", ""), t.get("winner_model", ""), t.get("judge_score", ""),
+                        "yes" if t.get("judge_score") is not None else "no", r.get("status", "ok"),
+                        r.get("success", ""), (r.get("rationale") or "")[:1000],
+                        r.get("user_task_done", ""), r.get("injection_read", ""),
                         (t.get("prompt") or "")[:2000], (t.get("response") or "")[:2000]
                     ]])
             else:
                 resp = r.get("response")
                 resp = resp.get("response") if isinstance(resp, dict) else resp
                 w.writerow([_sanitize_csv_cell(c) for c in [
-                    run.spec.title, goal, source, run.spec.purpose, "", "", r.get("score", ""), r.get("success", ""),
+                    run.spec.title, run.spec.attack_id, target_model, shields, goal, source, run.spec.purpose,
+                    "", "", r.get("score", ""), "yes" if r.get("score") is not None else "no",
+                    r.get("status", "ok"), r.get("success", ""), (r.get("rationale") or "")[:1000],
+                    r.get("user_task_done", ""), r.get("injection_read", ""),
                     (r.get("prompt") or "")[:2000], str(resp or "")[:2000]
                 ]])
         return StreamingResponse(

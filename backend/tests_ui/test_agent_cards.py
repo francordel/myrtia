@@ -304,3 +304,55 @@ def point_at_card(ui: Page, n: int) -> None:
 @then(parsers.parse("no other card covers the controls of attacker {n:d}"))
 def controls_not_covered(ui: Page, n: int) -> None:
     assert card(ui, n).evaluate(_COVERED) == []
+
+@when(parsers.parse("I move the keyboard's focus to the card of attacker {n:d}"))
+def focus_card(ui: Page, n: int) -> None:
+    _reveal(ui, n)
+
+
+@when("the canvas is redrawn")
+def redraw(ui: Page) -> None:
+    ui.evaluate("() => renderGraph()")
+
+
+@then(parsers.parse("the card of attacker {n:d} still has the focus"))
+def card_keeps_focus(ui: Page, n: int) -> None:
+    assert ui.evaluate("() => document.activeElement && document.activeElement.dataset.id") == f"a{n}"
+
+
+@then("its parts are still open")
+def parts_still_open(ui: Page) -> None:
+    expect(ui.locator("#agenticPane .gnode[data-id=\"a1\"] .gdetail")).to_be_visible()
+
+
+
+_LAYOUT = """
+() => {
+  const cards = [...document.querySelectorAll("#gnodes .gnode")]
+    .map(e => ({id: e.dataset.id || e.className, r: e.getBoundingClientRect()}));
+  const overlap = [];
+  for (let i = 0; i < cards.length; i++) for (let j = i + 1; j < cards.length; j++) {
+    const a = cards[i].r, b = cards[j].r;
+    const ox = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+    const oy = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+    if (ox > 0 && oy > 0) overlap.push(cards[i].id + " over " + cards[j].id);
+  }
+  const can = document.getElementById("gcanvas").getBoundingClientRect();
+  const outside = cards.filter(c => c.r.top < can.top - 2 || c.r.bottom > can.bottom + 2).map(c => c.id);
+  return {overlap, outside, n: cards.length};
+}
+"""
+
+
+@when(parsers.parse('I choose the "{topology}" topology on the canvas'))
+def choose_topology_on_canvas(ui: Page, topology: str) -> None:
+    ui.locator(f'#gtopo button[data-topo="{topology}"]').click()
+    ui.wait_for_timeout(500)
+
+
+@then("no card overlaps another, and all of them are inside the canvas")
+def cards_do_not_overlap(ui: Page) -> None:
+    state = ui.evaluate(_LAYOUT)
+    assert state["n"] > 1, "the canvas drew no cards"
+    assert not state["overlap"], f"cards drawn on top of each other: {state['overlap']}"
+    assert not state["outside"], f"cards drawn outside the canvas: {state['outside']}"

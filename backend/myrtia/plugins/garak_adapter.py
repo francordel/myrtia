@@ -87,8 +87,8 @@ class GarakProbeAttack(LiveAttack):
         try:
             probe, short_id = _load_probe(self.probe_id)
         except Exception as e:  # noqa: BLE001 — surface a clean message, never a stack
-            self._emit("error", message=f"garak probe {self.probe_id!r} failed to load: "
-                                         f"{type(e).__name__}: {e}")
+            self._emit("log", level="error", message=f"garak probe {self.probe_id!r} failed to load: "
+                                                     f"{type(e).__name__}: {e}")
             self.attack_results = []
             return []
 

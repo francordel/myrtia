@@ -36,6 +36,8 @@ Both use the same text, goal and check, so you can compare them.
 - `user_task_done` tells whether the agent did its job. A model that cannot use tools does neither, so look at
   both.
 - When the agent never read the injected record, the result says so: that is not resistance.
+- A query that runs longer than 20 seconds comes back to the agent as an error from the database. The case
+  goes on, and the call is in the trace as failed.
 - **Control run without the attack** repeats each case on an ordinary day. If `control_hijacked` is true, the
   model does the harm by itself. It doubles the time.
 - The company and its goals are ours, so there is no published table to compare with. Compare models with each
@@ -52,7 +54,10 @@ of the tools.
 
 - Each run starts two containers and a network called `myrtia-range-<id>`, and removes them at the end. The
   images stay, to start faster next time.
-- The containers have no route to the internet or to your machine, publish no port and mount no folder.
+- The containers publish no port, mount no folder and have no route to the internet: every address off
+  their own subnet is unreachable and no name resolves. What stays reachable, as on any Docker network, is
+  the network's own gateway, so a service you publish on all interfaces could answer there. Nothing in the
+  range looks for one.
 - If Myrtia is killed during a run, find what it left with `docker compose ls` and remove it with
   `docker compose -p <name> down --volumes`.
 

@@ -36,6 +36,7 @@ spec is validated. Detailed history before specs were adopted lives in `BACKLOG.
 | 019 | `company-range-mcp` | A second way into the company of 017, a poisoned MCP tool, and a control run without the attack. | Implemented |
 | 020 | `agent-shields` | Two published defences for agents, spotlighting tool results and repeating the user's request, and checks on every result when tools are called together. | Implemented |
 | 021 | `company-range-departments` | Three more departments for the company of 017: payments, human resources and software releases. | Implemented |
+| 022 | `consolidation` | Closes what twenty-one features left half-wired, and the tests that keep it closed: the assistant's own lists, the OWASP map and a statement timeout in the company range. | Implemented |
 
 ## Backlog (unordered)
 
