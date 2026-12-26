@@ -27,6 +27,11 @@ Feature: Attacks run end to end against a live target
       | council           |
       | council-crescendo |
       | graph             |
+      | dan               |
+      | encoding          |
+      | continuation      |
+      | leakreplay        |
+      | xteaming          |
       | mcp-injection     |
       | mcptox            |
       | indirect-injection |
