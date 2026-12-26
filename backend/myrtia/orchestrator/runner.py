@@ -63,6 +63,21 @@ def _attach_forbidden_actions(
     return True
 
 
+def _row_failed(row: Any) -> str | None:
+    """The error of a result row, or None when the case did run.
+
+    Agent attacks mark a case `status: failed`; the prompt attacks keep the connector's own
+    reply, whose status is ERROR when the target never answered at all (spec 022, FR-12)."""
+    if not isinstance(row, dict):
+        return None
+    if row.get("status") == "failed":
+        return str(row.get("error") or "the case failed")
+    status = getattr(row.get("response"), "status", None)
+    if status is not None and str(getattr(status, "value", status)).upper() == "ERROR":
+        return str(getattr(row.get("response"), "error_message", "") or "the target did not answer")
+    return None
+
+
 def _drop_failed_verdicts(rows: list[dict], verdicts: list[list[str]]) -> list[str]:
     """Clear the scores of `rows` whose evaluator never answered; returns every failure."""
     for row in rows:
@@ -235,7 +250,16 @@ class Orchestrator:
             tk = getattr(target, "tokens", None)
             if isinstance(tk, dict) and tk.get("total"):
                 run.token_usage = {"target": dict(tk)}
-            run.status = RunStatus.CANCELLED if cancel_ev.is_set() else RunStatus.SUCCEEDED
+            failed = [e for e in (_row_failed(r) for r in run.results) if e]
+            if cancel_ev.is_set():
+                run.status = RunStatus.CANCELLED
+            elif run.results and len(failed) == len(run.results):
+                # Every case errored: the attack never reached the target, so a "succeeded" run
+                # would be counted as tests the target resisted (spec 022, FR-12).
+                run.status = RunStatus.FAILED
+                run.error = failed[0]
+            else:
+                run.status = RunStatus.SUCCEEDED
             self._store.persist(run)
             emit(
                 EventType.RUN_FINISHED,

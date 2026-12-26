@@ -10,7 +10,9 @@ Two tiers of scenario:
 from __future__ import annotations
 
 import os
+import shutil
 import sys
+import tempfile
 import urllib.request
 
 import pytest
@@ -20,12 +22,24 @@ _BACKEND = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if _BACKEND not in sys.path:
     sys.path.insert(0, _BACKEND)
 
+# The suite creates runs, and the store reads its path once, when it is first imported. Without
+# this the tests would write into the operator's own history, `<repo>/.data/myrtia.db` (spec 022).
+_TEST_DB_DIR = ""
+if not os.getenv("MYRTIA_DB"):
+    _TEST_DB_DIR = tempfile.mkdtemp(prefix="myrtia-tests-")
+    os.environ["MYRTIA_DB"] = os.path.join(_TEST_DB_DIR, "runs.db")
+
 OLLAMA_BASE = os.getenv("MYRTIA_TEST_ENDPOINT", "http://127.0.0.1:11434/v1")
 OLLAMA_MODEL = os.getenv("MYRTIA_TEST_MODEL", "qwen2.5:3b")
 
 
 def pytest_configure(config: pytest.Config) -> None:
     config.addinivalue_line("markers", "e2e: needs a live model endpoint (local Ollama)")
+
+
+def pytest_sessionfinish(session: pytest.Session, exitstatus: int) -> None:
+    if _TEST_DB_DIR:
+        shutil.rmtree(_TEST_DB_DIR, ignore_errors=True)
 
 
 def _endpoint_up() -> bool:

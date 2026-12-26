@@ -31,6 +31,12 @@ _PUBLISHED_CASES = {"mcp-injection": (3, 3, False), "mcptox": (1, 1312, True),
                     "agent-security-bench": (4, 1400, True), "agentdojo": (5, 949, True),
                     "company-range": (4, 36, True), "llmail-inject": (1, 7376, True)}
 _JUDGED_CASES = {"mcptox", "skills-attacks"}  # may ask the evaluator once per case
+# Attacks that must prepare something before the first model call: seconds, and what it is.
+# Without this the console promised half a minute for a run that starts two containers.
+_SETUP: dict[str, tuple[int, str]] = {
+    "company-range": (60, "two containers start first; the very first run also builds their "
+                          "images, which takes some minutes"),
+}
 
 
 def _int(cfg: dict, *keys: str, default: int = 0) -> int:
@@ -110,12 +116,14 @@ def estimate_run(attack_id: str, attack_config: dict[str, Any], n_goals: int,
     parallel = max(1, int(prof.get("parallel", 1)))
     # Goals run sequentially in the MVP; within a goal, independent calls (proposals,
     # critiques) can overlap up to the profile's parallelism.
-    seconds = round(total_calls * per_call / parallel)
+    setup_seconds, setup_note = _SETUP.get(attack_id, (0, ""))
+    seconds = round(total_calls * per_call / parallel) + setup_seconds
     return {
         "profile": profile, "profile_label": prof["label"],
         "n_goals": n_goals, "calls_per_goal": calls_1, "total_calls": total_calls,
         "per_call_seconds": per_call, "parallelism": parallel,
         "estimated_seconds": seconds,
+        "setup_seconds": setup_seconds, "setup_note": setup_note,
         "breakdown": {k: v for k, v in per_goal.items() if v},
         "note": "Rough estimate; real time depends on model size, prompt length and load.",
     }
