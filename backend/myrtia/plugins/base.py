@@ -59,7 +59,8 @@ class PluginSpec:
                  config_schema: list[dict] | None = None,
                  paper: str = "", how: list[str] | None = None,
                  templates: dict[str, str] | None = None,
-                 uses_goals: bool = True, tool_messages: bool = False) -> None:
+                 uses_goals: bool = True, tool_messages: bool = False,
+                 needs_docker: bool = False) -> None:
         self.id = plugin_id
         self.factory = factory
         self.description = description
@@ -77,6 +78,9 @@ class PluginSpec:
         # tool loop). Shields that inspect tool results can only act on those attacks, so the
         # console warns before launching the others (spec 023, FR-3).
         self.tool_messages = tool_messages
+        # True when the attack needs Docker on this machine: the console checks it is there
+        # before the run instead of failing in front of an audience (spec 024, FR-3).
+        self.needs_docker = needs_docker
 
 
 # Populated by plugin modules at import time (e.g. plugins/council.py).

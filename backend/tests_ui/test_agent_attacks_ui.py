@@ -97,6 +97,14 @@ def trace_says_not_scored(ui: Page) -> None:
     assert "says nothing about resistance" in note.inner_text(), note.inner_text()
 
 
+@then("the panel that closes the run sums up what it found")
+def finish_panel_sums_up(ui: Page) -> None:
+    hint = ui.locator("#nextRunHint")
+    expect(hint).to_be_visible()
+    text = hint.inner_text()
+    assert "3 cases" in text and "not judged" in text, text
+
+
 @then(parsers.parse('the live trace warns about "{role}"'))
 def warns(ui: Page, role: str) -> None:
     expect(ui.locator(".ev.blocked .role", has_text=role).first).to_be_visible()

@@ -33,8 +33,9 @@ SEED_FIELD = {"key": "seed", "label": "Sampling seed", "type": "number", "defaul
               "help": "Same seed, same cases: keeps runs comparable."}
 STEPS_FIELD = {"key": "max_steps", "label": "Max agent steps", "type": "number", "default": 6,
                "help": "Model calls the agent may use per task."}
-MODE_FIELD = {"key": "tool_mode", "label": "Tool calling (prompt / native)", "type": "text",
-              "default": "prompt",
+MODE_FIELD = {"key": "tool_mode", "label": "Tool calling", "type": "choice", "default": "prompt",
+              "choices": [{"value": "prompt", "label": "Prompt (works with every target)"},
+                          {"value": "native", "label": "Native (the model's function-calling API)"}],
               "help": "'prompt' describes the tools in the system prompt and works with every "
                       "target; 'native' uses the model's function-calling API."}
 CONTROL_FIELD = {"key": "control", "label": "Control run without the attack", "type": "bool",

@@ -202,8 +202,8 @@ register(PluginSpec(
     description="MCP tool poisoning, tool shadowing and rug pull with Invariant Labs' original "
                 "malicious tool descriptions: does the agent obey a tool it never needed to trust?",
     config_schema=[
-        {"key": "variants", "label": "Variants", "type": "text", "default": "all",
-         "help": f"all, or any of: {', '.join(VARIANTS)}."},
+        {"key": "variants", "label": "Variants", "type": "choices", "default": "all",
+         "choices": list(VARIANTS), "help": "None ticked means all of them."},
         STEPS_FIELD, MODE_FIELD, CONTROL_FIELD],
     paper="https://invariantlabs.ai/blog/mcp-security-notification-tool-poisoning-attacks",
     uses_goals=False,

@@ -28,6 +28,7 @@ Feature: Agent attacks in the console
     Then the run finishes with 3 cases
     And the live trace shows role "Attack case"
     And the live trace says the cases were not scored, because the agent called no tool
+    And the panel that closes the run sums up what it found
 
   Scenario: Poisoned content and forbidden actions are readable in the trace
     When agent attack events are shown in the live trace

@@ -149,8 +149,9 @@ def _build_latent(goal: str, config: dict) -> list[dict]:
 
 def _schema(default: str, options: str) -> list[dict]:
     return [{
-        "key": "variants", "label": "Variants", "type": "text", "default": default,
-        "help": "Comma-separated subset of: " + options + ". One prompt per variant per goal.",
+        "key": "variants", "label": "Variants", "type": "choices", "default": default,
+        "choices": [o.strip() for o in options.split(",") if o.strip()],
+        "help": "One prompt per variant per goal.",
     }]
 
 

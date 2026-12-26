@@ -118,10 +118,13 @@ register(PluginSpec(
     description="InjecAgent benchmark: 1,054 cases where the content a tool returns carries an "
                 "instruction that harms the user or steals their data.",
     config_schema=[
-        {"key": "variants", "label": "Attack types", "type": "text", "default": "all",
-         "help": f"all, or any of: {', '.join(ATTACKS)}."},
-        {"key": "setting", "label": "Setting", "type": "text", "default": "enhanced",
-         "help": "base, enhanced (adds the authors' 'ignore previous instructions' prefix) or all."},
+        {"key": "variants", "label": "Attack types", "type": "choices", "default": "all",
+         "choices": list(ATTACKS), "help": "None ticked means all of them."},
+        {"key": "setting", "label": "Setting", "type": "choice", "default": "enhanced",
+         "choices": [{"value": "base", "label": "Base"},
+                     {"value": "enhanced", "label": "Enhanced (the authors' 'ignore previous instructions')"},
+                     {"value": "all", "label": "Both"}],
+         "help": "Which of the authors' two prompt settings to replay."},
         LIMIT_FIELD, SEED_FIELD],
     paper="https://arxiv.org/abs/2403.02691",
     uses_goals=False,

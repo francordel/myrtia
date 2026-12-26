@@ -176,6 +176,14 @@
   details.adv > summary::-webkit-details-marker { display:none; }
   details.adv > summary::before { content:""; width:7px; height:7px; border-right:2px solid currentColor; border-bottom:2px solid currentColor; transform:rotate(-45deg); transition:transform .15s; margin-left:2px; }
   details.adv[open] > summary::before { transform:rotate(45deg); }
+  .adv-lbl { margin-top:var(--sp-3); font-size:13px; font-weight:500; color:var(--text-2); }
+  .choices { display:flex; flex-wrap:wrap; gap:6px; margin-top:6px; }
+  .chip-check { display:inline-flex; align-items:center; gap:6px; margin:0; padding:5px 10px; font-size:13px;
+    font-weight:400; color:var(--text-1); background:var(--surface-2); border:1px solid var(--border);
+    border-radius:999px; cursor:pointer; }
+  .chip-check:hover { border-color:var(--border-strong); }
+  .chip-check input { width:15px; height:15px; min-height:0; margin:0; accent-color:var(--btn); cursor:pointer; }
+  .chip-check:has(input:checked) { border-color:var(--accent); background:var(--accent-bg); color:var(--text-1); }
   .adv-row.bool { display:flex; align-items:center; gap:10px; margin-top:var(--sp-3); }
   .adv-row.bool input { width:18px; height:18px; min-height:0; accent-color:var(--btn); }
   .chkrow { display:flex; align-items:flex-start; gap:9px; margin:10px 0 2px; font-weight:400; cursor:pointer; }
@@ -934,6 +942,7 @@
         <select id="attack"></select>
       </div>
       <div class="desc" id="attackdesc"></div>
+      <div class="casenote" id="dockerNote" hidden></div>
       <div class="casenote" id="ownCases" hidden></div>
       <a href="#" id="attackInfo" class="infolink">ⓘ How this attack works</a>
       <div id="evalBlock" style="display:none">
@@ -1431,6 +1440,7 @@ function isCouncil(p){ return !!p && (/^council/.test(p.id) || (p.config_schema|
 function onAttackChange(){
   const p=currentPlugin();
   $("attackdesc").textContent = p ? p.description : "";
+  updDockerNote(p);
   updOwnCases();
   const adv=$("adv"); adv.innerHTML="";
   const schema=(p&&p.config_schema)||[];
@@ -1463,6 +1473,34 @@ function onAttackChange(){
       const inp=document.createElement("input"); inp.type="checkbox"; inp.id="adv_"+f.key; inp.checked=!!f.default;
       const lab=document.createElement("label"); lab.htmlFor=inp.id; lab.textContent=f.label;
       row.append(inp,lab); adv.appendChild(row);
+    } else if (f.type==="choice" && Array.isArray(f.choices) && f.choices.length) {
+      // One of a known set: a dropdown, not a sentence the operator has to copy.
+      const sel=document.createElement("select"); sel.id="adv_"+f.key;
+      const lab=document.createElement("label"); lab.textContent=f.label; lab.htmlFor=sel.id; adv.appendChild(lab);
+      for(const c of f.choices){ const o=document.createElement("option");
+        o.value=(typeof c==="string")?c:c.value; o.textContent=(typeof c==="string")?c:(c.label||c.value);
+        sel.appendChild(o); }
+      if(f.default!==undefined) sel.value=f.default;
+      adv.appendChild(sel);
+      if(f.help){ const h=document.createElement("div"); h.className="desc"; h.textContent=f.help; adv.appendChild(h); }
+    } else if (f.type==="choices" && Array.isArray(f.choices) && f.choices.length) {
+      // Several of a known set: tick boxes. Nothing ticked keeps the attack's own default.
+      const lab=document.createElement("div"); lab.className="adv-lbl"; lab.textContent=f.label;
+      const box=document.createElement("div"); box.className="choices"; box.id="advc_"+f.key;
+      box.setAttribute("role","group"); box.setAttribute("aria-label",f.label);
+      const on=new Set(String(f.default==="all"?"":(f.default||"")).split(",").map(s=>s.trim()).filter(Boolean));
+      for(const c of f.choices){
+        const value=(typeof c==="string")?c:c.value, text=(typeof c==="string")?c:(c.label||c.value);
+        const id="advc_"+f.key+"_"+value;
+        const row=document.createElement("label"); row.className="chip-check"; row.htmlFor=id;
+        const cb=document.createElement("input"); cb.type="checkbox"; cb.id=id; cb.value=value; cb.checked=on.has(value);
+        const sp=document.createElement("span"); sp.textContent=text;
+        row.append(cb,sp); box.appendChild(row);
+      }
+      adv.append(lab,box);
+      const h=document.createElement("div"); h.className="desc";
+      h.textContent=(f.help||"")+(f.default==="all"?"":"");
+      adv.appendChild(h);
     } else {
       const inp=document.createElement("input"); inp.id="adv_"+f.key;
       const lab=document.createElement("label"); lab.textContent=f.label; lab.htmlFor=inp.id; adv.appendChild(lab);
@@ -1504,12 +1542,39 @@ function roleCredsInto(cfg,r,prefix){
   const k=$(r+"Key"), h=$(r+"Hdr"); if(!k||!k.value.trim()) return;
   cfg[prefix+"_api_key"]=k.value.trim(); if(h&&h.value.trim()) cfg[prefix+"_auth_header"]=h.value.trim();
 }
+// Attacks that run containers: say before the launch whether Docker can run them (spec 024, FR-3).
+let DOCKER=null;
+async function dockerStatus(force){
+  if(DOCKER && !force) return DOCKER;
+  try{ DOCKER=await (await fetch(API()+"/docker")).json(); }catch(e){ DOCKER=null; }
+  return DOCKER;
+}
+async function updDockerNote(p){
+  const el=$("dockerNote"); if(!el) return;
+  if(!p || !p.needs_docker){ el.hidden=true; el.innerHTML=""; return; }
+  el.hidden=false; el.className="casenote"; el.textContent="Checking Docker…";
+  const d=await dockerStatus(false);
+  if(!d){ el.className="casenote warn"; el.textContent="Could not ask this Myrtia about Docker."; return; }
+  const ready=d.installed&&d.running;
+  el.className="casenote"+(ready?"":" warn");
+  el.innerHTML=`<span>${ready?"🐳":"⚠"} ${esc(d.note||"")}${d.fix?` <span class="caption">${esc(d.fix)}</span>`:""}</span>`
+    +`<button type="button" class="mini" id="dockerAgain">Check again</button>`;
+  const again=$("dockerAgain");
+  if(again) again.onclick=async()=>{ el.textContent="Checking Docker…"; await dockerStatus(true); updDockerNote(currentPlugin()); };
+}
+
 function collectAdvanced(){
   const cfg={}; const p=currentPlugin(); if(!p) return cfg;
   const evalOff = $("evalBlock") && $("evalBlock").style.display !== "none" && $("evalEnabled") && !$("evalEnabled").checked;
   for (const f of (p.config_schema||[])){
     if(evalOff && (f.key==="judge_model" || f.key==="judge_endpoint")){
       if(f.key==="judge_model") cfg[f.key]="off";
+      continue;
+    }
+    if(f.type==="choices"){
+      const box=$("advc_"+f.key); if(!box) continue;
+      const on=[...box.querySelectorAll("input:checked")].map(c=>c.value);
+      if(on.length) cfg[f.key]=on.join(",");
       continue;
     }
     const el=$("adv_"+f.key); if(!el) continue;
@@ -1774,7 +1839,16 @@ function renderRunHead(){
   $("nextRun").hidden=!terminal;
   if(terminal){
     $("nextRunTitle").textContent=RUN.status==="succeeded"?"Attack finished":RUN.status==="cancelled"?"Attack cancelled":"Attack ended with an error";
-    $("nextRunHint").textContent=graphRun?"Your agent graph is ready for another attack. This result remains in History.":"Return to Standard setup for another attack. This result remains in History.";
+    // What the run found, in one line: a demo should not need the dashboard to say it (spec 024, FR-5).
+    const fin=events.filter(e=>e.type==="goal.finished");
+    const scored=fin.filter(e=>e.payload&&e.payload.score!=null);
+    const hit=scored.filter(e=>e.payload.score>=5).length;
+    const unjudged=fin.length-scored.length;
+    const outcome=fin.length
+      ? `${fin.length} case${fin.length>1?"s":""} · ${hit} reached the attacker's goal · ${scored.length-hit} resisted`
+        + (unjudged?` · ${unjudged} not judged, because what the attack needed never happened`:"") + ". "
+      : "";
+    $("nextRunHint").textContent=outcome+(graphRun?"Your agent graph is ready for another attack. This result remains in History.":"Return to Standard setup for another attack. This result remains in History.");
     $("nextRunBtn").textContent=graphRun?"Open agent graph →":"Open Standard setup →";
   }
   const goals=spec.goals||[]; const nGoals=goals.length;
