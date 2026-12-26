@@ -81,3 +81,4 @@ class EstimateRequest(_Body):
     attack_config: dict = {}
     n_goals: int = 1
     profile: str = ""
+    defenses: list = []

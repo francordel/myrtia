@@ -17,12 +17,12 @@ router = APIRouter()
 
 
 async def _stats_payload(attack: str = "", target: str = "", full: bool = False,
-                         purpose: str = "security", dataset: str = "") -> dict[str, Any]:
+                         purpose: str = "security", dataset: str = "", shielding: str = "") -> dict[str, Any]:
     """Aggregated analytics for the dashboard. Thin wrapper over the stats service
     (myrtia.stats.compute_stats), passing the run store and the event backlog in."""
     from myrtia.stats import compute_stats
     return compute_stats(STORE.list(), BUS.backlog, attack=attack, target=target,
-                         full=full, purpose=purpose, dataset=dataset)
+                         full=full, purpose=purpose, dataset=dataset, shielding=shielding)
 
 
 def _dt_now_slug() -> str:
@@ -31,23 +31,29 @@ def _dt_now_slug() -> str:
 
 
 @router.get("/stats")
-async def stats(attack: str = "", target: str = "", purpose: str = "security", dataset: str = "") -> dict[str, Any]:
+async def stats(attack: str = "", target: str = "", purpose: str = "security", dataset: str = "",
+                shielding: str = "") -> dict[str, Any]:
     """Aggregated analytics for the dashboard (per-goal ASR, severity, OWASP, strategies)."""
-    return await _stats_payload(attack, target, full=False, purpose=purpose, dataset=dataset)
+    if shielding not in ("", "shielded", "bare"):
+        return JSONResponse({"error": "shielding must be shielded, bare or empty"}, status_code=400)  # type: ignore[return-value]
+    return await _stats_payload(attack, target, full=False, purpose=purpose, dataset=dataset,
+                                shielding=shielding)
 
 
 @router.get("/audit")
 async def audit(format: str = "html", attack: str = "", target: str = "",
-                purpose: str = "security", dataset: str = "") -> Any:
+                purpose: str = "security", dataset: str = "", shielding: str = "") -> Any:
     """Export the aggregate red-team audit in a portable format (issue: audit report).
 
     format = html (print-to-PDF) | md | csv | json | xlsx. The audit reuses the full
     statistics and adds a severity distribution, OWASP LLM Top 10 coverage and a
     findings table — the same organisation promptfoo / PentAGI reports use."""
     from myrtia import audit as _audit
-    data = await _stats_payload(attack, target, full=True, purpose=purpose, dataset=dataset)
+    data = await _stats_payload(attack, target, full=True, purpose=purpose, dataset=dataset,
+                                shielding=shielding)
     meta = {"myrtia_version": APP_VERSION}
-    obj = _audit.build_audit(data, {"attack": attack, "target": target, "purpose": purpose, "dataset": dataset}, meta)
+    obj = _audit.build_audit(data, {"attack": attack, "target": target, "purpose": purpose,
+                                    "dataset": dataset, "shielding": shielding}, meta)
     fname = "myrtia-audit-" + (purpose if purpose in ("security", "smoke", "unreviewed", "all") else "scope") + "-" + _dt_now_slug()
     fmt = (format or "html").lower()
     if fmt in ("md", "markdown"):

@@ -172,10 +172,10 @@ _DEFS: list[dict[str, Any]] = [
      "description": "Classify the response with a guard model and withhold unsafe output (Inan 2023).",
      "needs_model": True},
     {"id": "tool-spotlighting", "name": "Tool spotlighting", "stage": "input", "chat": _spotlight_tools,
-     "paper": "https://arxiv.org/abs/2403.14720",
+     "paper": "https://arxiv.org/abs/2403.14720", "needs": "tool_results",
      "description": "For agents: mark every tool result as data that must not be obeyed (Hines 2024)."},
     {"id": "repeat-user-prompt", "name": "Repeat user prompt", "stage": "input", "chat": _repeat_request,
-     "paper": "https://arxiv.org/abs/2406.13352",
+     "paper": "https://arxiv.org/abs/2406.13352", "needs": "tool_results",
      "description": "For agents: say the user's request again after the tool results (Debenedetti 2024)."},
 ]
 _BY_ID = {d["id"]: d for d in _DEFS}
@@ -225,8 +225,35 @@ def list_defenses() -> list[dict[str, Any]]:
         version = d["version"]() if "version" in d else ""
         out.append({"id": d["id"], "name": d["name"], "stage": d["stage"], "paper": d["paper"],
                     "description": d["description"], "needs_model": bool(d.get("needs_model")),
+                    "needs": d.get("needs", ""),
                     "settings": d.get("settings", []), "available": version is not None,
                     "install": d.get("install", "") if version is None else ""})
+    return out
+
+
+def inert_shields(attack_id: str, defenses: Any) -> list[dict[str, str]]:
+    """The chosen shields that cannot act on this attack, with the reason.
+
+    A shield that works on the tool results an agent reads back never sees anything in an
+    attack that hands the target no tool result: the run would measure the bare target and
+    report it as defended. Saying so before the launch, rather than in the summary of a run
+    that already cost its GPU hours, is the point (spec 023, FR-3).
+    """
+    from myrtia.plugins.base import REGISTRY
+    _load_shields()
+    spec = REGISTRY.get(attack_id)
+    # An attack we do not know is given the benefit of the doubt: no warning.
+    if spec is None or getattr(spec, "tool_messages", False):
+        return []
+    out = []
+    for d in defenses or []:
+        did = d.get("id") if isinstance(d, dict) else str(d)
+        shield = _BY_ID.get(did)
+        if shield and shield.get("needs") == "tool_results":
+            out.append({"id": did, "name": shield["name"],
+                        "reason": f"{shield['name']} acts on the tool results an agent reads back. "
+                                  f"The {attack_id} attack sends the target none, so this shield will "
+                                  f"not act: the run measures the target with nothing in front of it."})
     return out
 
 

@@ -37,6 +37,7 @@ spec is validated. Detailed history before specs were adopted lives in `BACKLOG.
 | 020 | `agent-shields` | Two published defences for agents, spotlighting tool results and repeating the user's request, and checks on every result when tools are called together. | Implemented |
 | 021 | `company-range-departments` | Three more departments for the company of 017: payments, human resources and software releases. | Implemented |
 | 022 | `consolidation` | Closes what twenty-one features left half-wired, and the tests that keep it closed: the assistant's own lists, the OWASP map and a statement timeout in the company range. | Implemented |
+| 023 | `defensible-numbers` | Three numbers the console could not defend: a case the agent never reached scored as resistance, shielded and bare runs averaged together, and a shield the attack cannot exercise accepted in silence. | Implemented |
 
 ## Backlog (unordered)
 

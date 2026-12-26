@@ -167,6 +167,82 @@ def widen_the_scope(ui: Page) -> None:
     expect(ui.locator("#stRuns")).not_to_have_text("0")
 
 
+def _pick_shield(ui: Page, shield_id: str, on: bool) -> None:
+    ui.locator("#stdShields").click()
+    box = ui.locator(f'#gtool input[data-did="{shield_id}"]')
+    expect(box).to_be_visible()
+    if box.is_checked() != on:
+        box.click()
+    ui.locator("#gtool [data-close]").last.click()
+    ui.wait_for_timeout(700)
+
+
+@when("I add the tool spotlighting shield to a prompt attack")
+def add_a_tool_shield(ui: Page) -> None:
+    # The standard builder opens on a prompt attack with its example goal already in place.
+    ui.locator("#tabStandard").click()
+    ui.wait_for_timeout(500)
+    expect(ui.locator("#estLine")).to_contain_text("model calls")
+    _pick_shield(ui, "tool-spotlighting", True)
+
+
+@then("the launch panel warns that the shield will not act, and naming a shield that fits clears it")
+def the_panel_warns(ui: Page) -> None:
+    warn = ui.locator("#estWarn")
+    expect(warn).to_be_visible()
+    text = warn.inner_text().lower()
+    assert "tool spotlighting" in text and "will not act" in text, text
+    _pick_shield(ui, "tool-spotlighting", False)
+    _pick_shield(ui, "self-reminder", True)
+    expect(warn).to_be_hidden()
+
+
+@given("one run with a shield and one without")
+def a_shielded_and_a_bare_run(ui: Page, sim_model: FakeModel) -> None:
+    # Runs left behind by earlier scenarios are moved out of the scope this one reads.
+    ui.evaluate("""async () => {
+      const h = (await (await fetch('/runs')).json()).runs || [];
+      for (const r of h) await fetch('/runs/' + r.id + '/purpose',
+        {method:'PATCH', headers:{'content-type':'application/json'}, body: JSON.stringify({purpose:'smoke'})});
+    }""")
+    for defenses in ([], [{"id": "self-reminder", "config": {}}]):
+        body = {"attack_id": "direct", "goals": ["say hello"], "purpose": "security",
+                "defenses": defenses,
+                "target": {"kind": "openai_chat", "base_url": sim_model.url, "model": MODEL_NAME},
+                "attack_config": {"judge_model": MODEL_NAME, "judge_endpoint": sim_model.url}}
+        run = ui.evaluate("b => fetch('/runs', {method:'POST', headers:{'content-type':'application/json'},"
+                          "body: JSON.stringify(b)}).then(r => r.json())", body)
+        assert run.get("run_id"), run
+        deadline = time.time() + 60
+        while time.time() < deadline:
+            state = ui.evaluate("id => fetch('/runs/' + id).then(r => r.json())", run["run_id"])
+            if state.get("status") in ("succeeded", "failed", "cancelled"):
+                break
+            ui.wait_for_timeout(500)
+        else:
+            raise AssertionError("a seeded run never finished")
+
+
+@when("I open the statistics with every run in scope")
+def open_statistics_for_both(ui: Page) -> None:
+    open_statistics(ui)
+
+
+@then("the two are reported apart, and the mixed scope says so")
+def shielded_and_bare_apart(ui: Page) -> None:
+    rows = ui.locator("#shieldingChart .bar, #shieldingChart .b")
+    keys = ui.evaluate("() => [...document.querySelectorAll('#shieldingChart')].map(e => e.innerText).join(' ')")
+    assert "shielded" in keys and "bare" in keys, keys
+    assert rows.count() >= 1
+    expect(ui.locator("#shieldingNote")).to_be_visible()
+    assert "averages two different systems" in ui.locator("#shieldingNote").inner_text()
+    ui.locator("#statShielding").select_option("shielded")
+    ui.wait_for_timeout(900)
+    expect(ui.locator("#stRuns")).to_have_text("1")
+    expect(ui.locator("#shieldingNote")).to_be_hidden()
+    assert "shields: shielded" in ui.locator("#scopeChips").inner_text()
+
+
 @when("I open the assistant")
 def open_assistant(ui: Page) -> None:
     ui.locator("#chatFab").click()

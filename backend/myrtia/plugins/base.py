@@ -59,7 +59,7 @@ class PluginSpec:
                  config_schema: list[dict] | None = None,
                  paper: str = "", how: list[str] | None = None,
                  templates: dict[str, str] | None = None,
-                 uses_goals: bool = True) -> None:
+                 uses_goals: bool = True, tool_messages: bool = False) -> None:
         self.id = plugin_id
         self.factory = factory
         self.description = description
@@ -73,6 +73,10 @@ class PluginSpec:
         # False for attacks that replay the authors' own cases: the run's goals are only a
         # label, and the UI does not ask for one.
         self.uses_goals = uses_goals
+        # True when the attack hands the target tool results (role "tool", or the agentic
+        # tool loop). Shields that inspect tool results can only act on those attacks, so the
+        # console warns before launching the others (spec 023, FR-3).
+        self.tool_messages = tool_messages
 
 
 # Populated by plugin modules at import time (e.g. plugins/council.py).

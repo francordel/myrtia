@@ -27,6 +27,15 @@ Feature: The console can be used with a keyboard, a screen reader and a small sc
     When I open the statistics with the default scope
     Then it offers to widen the scope, and widening it shows the run
 
+  Scenario: A shield the attack cannot use is named before the run is launched
+    When I add the tool spotlighting shield to a prompt attack
+    Then the launch panel warns that the shield will not act, and naming a shield that fits clears it
+
+  Scenario: Statistics does not average runs with shields with runs without them
+    Given one run with a shield and one without
+    When I open the statistics with every run in scope
+    Then the two are reported apart, and the mixed scope says so
+
   Scenario: The assistant says what it can do before it is asked anything
     When I open the assistant
     Then it explains what it knows and that it launches nothing by itself

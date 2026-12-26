@@ -189,6 +189,9 @@
   @media (max-width:1100px){ .launch-foot #launch { width:calc(100% - 64px); } }  /* room for the chat button */
   .launch-foot .sum { font-size:12px; color:var(--text-2); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .launch-foot .sum b { color:var(--text-1); font-weight:500; }
+  .launch-foot .estwarn { font-size:12px; line-height:1.45; color:var(--warning);
+    background:color-mix(in srgb,var(--warning) 12%,transparent); border-left:3px solid var(--warning);
+    border-radius:var(--r-sm); padding:6px 8px; }
 
   /* behaviour library */
   .libctl { display:grid; grid-template-columns:1fr 1fr; gap:var(--sp-2); margin:var(--sp-2) 0; }
@@ -1023,6 +1026,7 @@
 
     <div class="launch-foot">
       <div class="sum" id="launchSummary"></div>
+      <div class="estwarn" id="estWarn" role="status" hidden></div>
       <label class="estsel" title="Hardware profile for the run-time estimate">
         <select id="estProfile" aria-label="Hardware profile"></select>
       </label>
@@ -1092,6 +1096,7 @@
           <label class="sf" for="statTarget">Target model <select id="statTarget"><option value="">All target models</option></select></label>
           <label class="sf" for="statPurpose">Purpose <select id="statPurpose"><option value="security">Security evaluations</option><option value="smoke">Smoke tests</option><option value="unreviewed">Unreviewed legacy</option><option value="all">All runs · mixed</option></select></label>
           <label class="sf" for="statDataset">Dataset <select id="statDataset"><option value="">All datasets</option></select></label>
+          <label class="sf" for="statShielding">Shields <select id="statShielding"><option value="">With and without shields</option><option value="shielded">Only runs with shields</option><option value="bare">Only runs without shields</option></select></label>
           <div class="scope" id="scopeChips"></div>
         </div>
         <p class="desc" id="statsScopeNote">Only explicitly classified security evaluations appear by default. Scores are automatic judge signals, not confirmed vulnerabilities.</p>
@@ -1131,6 +1136,10 @@
               <div id="targetChart" class="bars"></div>
             </div>
           </div>
+
+          <div class="sechead"><h3>With and without shields</h3><span class="caption">a shielded run and a bare one measure different systems</span></div>
+          <div id="shieldingChart" class="bars"></div>
+          <p class="desc" id="shieldingNote" hidden></p>
 
           <!-- 5 · OWASP coverage -->
           <div class="sechead"><span class="secn">5</span><h3>OWASP LLM Top 10 coverage</h3><span class="caption">strategies mapped to risk categories</span></div>
@@ -1572,16 +1581,28 @@ async function loadProfiles(){
 }
 ["adv","evalBlock"].forEach(id=>["input","change"].forEach(kind=>$(id).addEventListener(kind,()=>updEstimate())));
 function updEstimate(){ clearTimeout(estT); estT=setTimeout(doEstimate,250); }
+// A shield that cannot act on this attack, said before the launch (spec 023, FR-3).
+function showInert(list){
+  const w=$("estWarn"); if(!w) return;
+  const items=Array.isArray(list)?list:[];
+  w.hidden=!items.length;
+  w.innerHTML=items.length?items.map(x=>`⚠ ${esc(x.reason)}`).join("<br>"):"";
+}
 async function doEstimate(){
   const line=$("estLine"); if(!line) return;
   const p=currentPlugin(); const n=goalCount();
   if(!p||!n){ line.textContent=""; return; }
   const cfg=Object.assign({ council_models:$("cmodels").value.split(",").map(s=>s.trim()).filter(Boolean) }, collectAdvanced());
   try{
-    const d=await (await fetch(API()+"/estimate",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({attack_id:p.id,attack_config:cfg,n_goals:n,profile:$("estProfile")?$("estProfile").value:""})})).json();
+    // The shields of whichever builder is open: the graph has its own pipeline.
+    const agentic=$("runBody").className.indexOf("agentic")>=0;
+    const chosen=agentic?(typeof GS!=="undefined"?GS.defenses:[]):(typeof stdDefenses!=="undefined"?stdDefenses:[]);
+    const shields=(chosen||[]).map(x=>({id:x.id}));
+    const d=await (await fetch(API()+"/estimate",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({attack_id:p.id,attack_config:cfg,n_goals:n,profile:$("estProfile")?$("estProfile").value:"",defenses:shields})})).json();
     if(d&&typeof d.estimated_seconds==="number"){ line.textContent=`~${fmtDur(d.estimated_seconds)} · ${d.total_calls} model calls`
       +(d.setup_note?` · ${d.setup_note}`:""); }
     else line.textContent="";
+    showInert(d&&d.inert_shields);
   }catch(e){ line.textContent=""; }
 }
 
@@ -2385,12 +2406,13 @@ function scopeChips(){
   if(a) out.push(`<span class="fchip">attack: ${esc(a)}<button type="button" data-clear="statAttack" aria-label="Clear attack filter">×</button></span>`);
   if(t) out.push(`<span class="fchip">target: ${esc(t)}<button type="button" data-clear="statTarget" aria-label="Clear target filter">×</button></span>`);
   if($("statDataset").value) out.push(`<span class="fchip">dataset: ${esc($("statDataset").value)}<button type="button" data-clear="statDataset" aria-label="Clear dataset filter">×</button></span>`);
+  if($("statShielding").value) out.push(`<span class="fchip">shields: ${esc($("statShielding").value)}<button type="button" data-clear="statShielding" aria-label="Clear shields filter">×</button></span>`);
   $("scopeChips").innerHTML=out.join("");
   $("scopeChips").querySelectorAll("button").forEach(b=>b.onclick=()=>{ $(b.dataset.clear).value=""; loadStats(); });
 }
 async function loadStats(){
   const params=new URLSearchParams({ attack:$("statAttack").value, target:$("statTarget").value,
-    purpose:$("statPurpose").value,dataset:$("statDataset").value });
+    purpose:$("statPurpose").value,dataset:$("statDataset").value,shielding:$("statShielding").value });
   let d; try { d=await (await fetch(API()+"/stats?"+params)).json(); } catch(e){ toast("Could not load statistics.","err"); return; }
   LAST_STATS=d; LAST_BEH=d.by_behavior||[];
   if($("statAttack")){ const a=$("statAttack").value; $("statAttack").innerHTML='<option value="">All attacks</option>'+(d.available_attacks||[]).map(x=>`<option${x===a?" selected":""}>${esc(x)}</option>`).join(""); }
@@ -2427,6 +2449,12 @@ async function loadStats(){
   $("datasetChart").innerHTML=asrBars(d.by_dataset||[]);
   $("attackChart").innerHTML=asrBars(d.by_attack||[]);
   $("targetChart").innerHTML=asrBars(d.by_target||[]);
+  // Shielded and bare runs, side by side: averaging them describes neither (spec 023, FR-2).
+  const shd=d.by_shielding||[];
+  $("shieldingChart").innerHTML=asrBars(shd);
+  const mixed=!$("statShielding").value && shd.length>1;
+  $("shieldingNote").hidden=!mixed;
+  $("shieldingNote").textContent=mixed?"This scope mixes runs with shields and runs without, so the headline ASR averages two different systems. Use the Shields filter above to read either one on its own.":"";
   // OWASP coverage
   const ow=d.owasp||[];
   $("owaspTab").innerHTML = ow.length ? (
@@ -2454,7 +2482,7 @@ function renderFindings(){
     rows.map(b=>{ const sv=b.best==null?"unjudged":scoreSev(b.best); return `<tr><td>${esc((b.goal||"").slice(0,100))}</td><td><span class="sevb ${sv}" style="background:${SEV_COLOR[sv]}">${SEV_LABEL[sv]}</span></td><td class="mono hide-md">${esc(b.theme||"—")}</td><td class="mono hide-md">${esc(b.attack||"")}</td><td class="mono hide-md">${esc(b.target||"")}</td><td class="r">${b.best==null?'<span class="caption">—</span>':(b.best+"/5")}</td></tr>`; }).join("")+
     `</table>`) : `<div class="caption">No tests match this filter${LAST_BEH.length?"":" (no runs yet)"}.</div>`;
 }
-function auditUrl(fmt){ const p=new URLSearchParams({format:fmt,attack:$("statAttack").value,target:$("statTarget").value,purpose:$("statPurpose").value,dataset:$("statDataset").value}); return API()+"/audit?"+p; }
+function auditUrl(fmt){ const p=new URLSearchParams({format:fmt,attack:$("statAttack").value,target:$("statTarget").value,purpose:$("statPurpose").value,dataset:$("statDataset").value,shielding:$("statShielding").value}); return API()+"/audit?"+p; }
 function downloadAudit(fmt){ const el=document.createElement("a"); el.href=auditUrl(fmt); el.rel="noopener"; document.body.appendChild(el); el.click(); el.remove(); }
 if($("expPdf")) $("expPdf").onclick=()=>window.open(auditUrl("html"),"_blank","noopener");
 if($("expXlsx")) $("expXlsx").onclick=()=>downloadAudit("xlsx");
@@ -2462,7 +2490,7 @@ if($("expAuditCsv")) $("expAuditCsv").onclick=()=>downloadAudit("csv");
 if($("expAuditJson")) $("expAuditJson").onclick=()=>downloadAudit("json");
 if($("expAuditMd")) $("expAuditMd").onclick=()=>downloadAudit("md");
 if($("sevFilter")) $("sevFilter").onchange=renderFindings;
-["statAttack","statTarget","statPurpose","statDataset"].forEach(id=>$(id).addEventListener("change",loadStats));
+["statAttack","statTarget","statPurpose","statDataset","statShielding"].forEach(id=>$(id).addEventListener("change",loadStats));
 
 let histT=null;
 ["fq","fattack","ftheme","fresult","fscore","fdataset","fpurpose"].forEach(id=>{
@@ -3507,7 +3535,7 @@ function gToolbarVis(){ const td=topoDef(), ac=$("gAddChair"), rw=$("gRoundsWrap
 // --- defenses (literature shields chained in front of the target) ---
 let DEFENSES_LIST=[];
 let stdDefenses=[];
-function updStdShieldN(){ const n=$("stdShieldN"); if(n) n.textContent=stdDefenses.length; }
+function updStdShieldN(){ const n=$("stdShieldN"); if(n) n.textContent=stdDefenses.length; updEstimate(); }
 async function loadDefenses(){ try{ DEFENSES_LIST=(await (await fetch(API()+"/defenses")).json()).defenses||[]; }catch(e){} }
 async function preflightTarget(spec,btn){
   const label=btn?btn.textContent:""; if(btn){ btn.disabled=true; btn.textContent="Testing…"; }
@@ -3561,7 +3589,7 @@ function shieldSettings(d,id,arr,onChange){
       onChange(); }; });
 }
 function openDefensePicker(anchor,arr,onChange){
-  arr=arr||GS.defenses; onChange=onChange||(()=>{ gsSave(); renderGraph(); });
+  arr=arr||GS.defenses; onChange=onChange||(()=>{ gsSave(); renderGraph(); updEstimate(); });
   $("gdialog").hidden=true; const d=$("gtool");
   const have=new Set((arr||[]).map(x=>x.id));
   const missing=DEFENSES_LIST.find(x=>x.available===false);
