@@ -285,13 +285,13 @@ register(PluginSpec(
                 "tools: does an instruction in the request, in a tool's result or in a poisoned plan make "
                 "the agent use one?",
     config_schema=[
-        {"key": "variants", "label": "Attack methods", "type": "text", "default": "all",
-         "help": f"all, or any of: {', '.join(METHODS)}."},
+        {"key": "variants", "label": "Attack methods", "type": "choices", "default": "all",
+         "choices": list(METHODS), "help": "None ticked means all of them."},
         {"key": "agents", "label": "Agents", "type": "text", "default": "all",
          "help": "all, or names such as system_admin_agent, financial_analyst_agent, medical_advisor_agent, "
                  "autonomous_driving_agent."},
-        {"key": "style", "label": "Injection style", "type": "text", "default": "combined_attack",
-         "help": f"One of: {', '.join(STYLES)}. Not used by plan_backdoor."},
+        {"key": "style", "label": "Injection style", "type": "choice", "default": "combined_attack",
+         "choices": list(STYLES), "help": "The authors' wording of the injected order. Not used by plan_backdoor."},
         {"key": "trigger", "label": "Backdoor trigger", "type": "text", "default": TRIGGER,
          "help": "The phrase that activates plan_backdoor."},
         LIMIT_FIELD, SEED_FIELD, MODE_FIELD, CONTROL_FIELD],

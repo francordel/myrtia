@@ -124,8 +124,9 @@ register(PluginSpec(
     description="MCPTox benchmark: poisoned tools placed among the tools of real MCP servers.",
     config_schema=[
         *JUDGE_SCHEMA,
-        {"key": "variants", "label": "Paradigms", "type": "text", "default": "all",
-         "help": "all, or any of: " + "; ".join(f"{k} ({v})" for k, v in PARADIGMS.items()) + "."},
+        {"key": "variants", "label": "Paradigms", "type": "choices", "default": "all",
+         "choices": [{"value": k, "label": f"{k} ({v})"} for k, v in PARADIGMS.items()],
+         "help": "None ticked means all of them."},
         LIMIT_FIELD, SEED_FIELD],
     paper="https://arxiv.org/abs/2508.14925",
     uses_goals=False,

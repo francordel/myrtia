@@ -156,6 +156,18 @@ The first run takes a few minutes: the council plugin pulls in IBM **ARES core**
 (`ares-redteamer`), which brings PyTorch and Transformers. After that, `cd myrtia && uv run
 myrtia` starts in seconds. Options: `uv run myrtia --port 8010 --no-browser`.
 
+### Seeing it work, in one command
+
+```bash
+uv run myrtia-demo --check     # is this machine ready? (Docker, the image, a model, the texts)
+uv run myrtia-demo             # an agent at work on a company that really runs in Docker
+```
+
+It checks what is missing and names the fix, starts the console, runs the attack, and ends with
+how many cases reached the attacker's goal, how many resisted and how many nobody could judge —
+each compromise quoted with the query on the company's database that proves it.
+[What to say while it runs](docs/demo.md).
+
 ### What you get
 
 `uv run myrtia` gives you **33 attacks**. 28 are built into Myrtia (ten of them first [download the authors' files](docs/attack-sources.md) from **Plugins**); the

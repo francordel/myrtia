@@ -20,6 +20,7 @@ dependencies = [
 
 [project.scripts]
 myrtia = "myrtia.cli:main"  # `uv run myrtia` from the repo root starts the console
+myrtia-demo = "myrtia.demo:main"  # `uv run myrtia-demo` runs the company range end to end
 
 [project.optional-dependencies]
 dev = [

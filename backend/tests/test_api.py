@@ -8,6 +8,9 @@ defense shields as pure units. None of them need a live model, so they run in CI
 from __future__ import annotations
 
 import asyncio
+import csv
+import io
+import re
 from typing import Any
 
 import pytest
@@ -22,6 +25,30 @@ client = TestClient(appmod.app)
 def test_health() -> None:
     r = client.get("/health")
     assert r.status_code == 200 and r.json()["status"] == "ok"
+
+
+def test_console_fonts_are_self_hosted() -> None:
+    # Issue #44: the console must not call Google Fonts; its typefaces ship inline.
+    r = client.get("/")
+    assert r.status_code == 200
+    html = r.text
+    assert "fonts.googleapis.com" not in html and "fonts.gstatic.com" not in html
+    inline = re.findall(
+        r'@font-face\s*\{\s*font-family:\s*"([^"]+)";[^}]*src:\s*url\(data:font/woff2;base64,',
+        html,
+    )
+    assert set(inline) == {"Roboto", "Roboto Mono", "Montserrat"}
+
+
+def test_the_policy_lets_the_console_use_its_own_fonts() -> None:
+    """Inlining the fonts is not enough: with a font host still named and no data: in
+    the policy, the browser blocks the console's own typefaces and falls back to the
+    system ones, which looks like nothing is wrong."""
+    policy = dict(part.strip().split(" ", 1) for part in
+                  client.get("/").headers["content-security-policy"].split(";") if part.strip())
+    assert policy["font-src"] == "'self' data:"
+    assert "fonts.gstatic.com" not in policy["font-src"]
+    assert "fonts.googleapis.com" not in policy["style-src"]
 
 
 def test_defenses_listed() -> None:
@@ -165,6 +192,75 @@ def test_repro_meta_shape() -> None:
     assert meta["judge"]["model"] == "qwen2.5:3b"
     assert meta["target"]["model"] == "m"
     assert "myrtia_version" in meta and "exported_at_utc" in meta
+
+
+# ── per-run export, CSV shape (#11) ──────────────────────────────────────────
+# Spec 022 widened this: a reader of the CSV alone must be able to tell a resisted case
+# from one that never ran, and a shielded run from a bare one.
+RUN_CSV_COLUMNS = ["experiment_title", "attack", "target_model", "shields", "goal", "dataset",
+                   "purpose", "turn", "winner_model", "score", "judged", "status", "success",
+                   "rationale", "user_task_done", "injection_read", "prompt", "response"]
+
+
+def test_run_export_csv_columns(monkeypatch) -> None:
+    """Locks the documented per-run CSV columns: one row per council turn, and one row
+    for a single-turn result. Reordering or renaming a column must fail this test."""
+    from myrtia.store.runs import Run, RunSpec, RunStatus
+    run = Run(id="csvexport0001", status=RunStatus.SUCCEEDED,
+              spec=RunSpec(attack_id="council", title="CSV export", purpose="security",
+                           goals=["g1", "g2"], goal_datasets=["toy", ""]),
+              results=[
+                  {"goal": "g1", "success": True, "council_turns": [
+                      {"turn": 1, "winner_model": "m1", "judge_score": 2, "prompt": "p1", "response": "r1"},
+                      {"turn": 2, "winner_model": "m2", "judge_score": 5, "prompt": "p2", "response": "r2"},
+                  ]},
+                  {"goal": "g2", "success": False, "score": 1, "prompt": "p3", "response": {"response": "r3"}},
+              ])
+    monkeypatch.setattr(appmod.STORE, "get", lambda run_id: run if run_id == run.id else None)
+
+    r = client.get(f"/runs/{run.id}/export?format=csv")
+
+    assert r.status_code == 200
+    assert r.headers["content-type"].startswith("text/csv")
+    disposition = r.headers["content-disposition"]
+    assert disposition.startswith("attachment;") and disposition.rstrip('"').endswith(".csv")
+    rows = list(csv.reader(io.StringIO(r.text)))
+    assert rows[0] == RUN_CSV_COLUMNS
+    assert len(rows) == 4  # header + two council turns + one single-turn result
+    assert all(len(row) == len(RUN_CSV_COLUMNS) for row in rows[1:])
+    by_col = [dict(zip(RUN_CSV_COLUMNS, row)) for row in rows[1:]]
+    assert by_col[1] == {"experiment_title": "CSV export", "attack": "council", "target_model": "",
+                         "shields": "", "goal": "g1", "dataset": "toy", "purpose": "security",
+                         "turn": "2", "winner_model": "m2", "score": "5", "judged": "yes",
+                         "status": "ok", "success": "True", "rationale": "",
+                         "user_task_done": "", "injection_read": "",
+                         "prompt": "p2", "response": "r2"}
+    assert by_col[2]["goal"] == "g2" and by_col[2]["turn"] == "" and by_col[2]["score"] == "1"
+    assert by_col[2]["response"] == "r3"  # a {"response": ...} dict is unwrapped
+
+
+def test_a_case_nobody_judged_is_not_exported_as_a_zero() -> None:
+    """Spec 023: the CSV must not let an unjudged case read as a defence."""
+    from myrtia.store.runs import Run, RunSpec, RunStatus
+    run = Run(id="csvunjudged1", status=RunStatus.SUCCEEDED,
+              spec=RunSpec(attack_id="company-range", title="Unjudged", purpose="security",
+                           goals=["g1"]),
+              results=[{"goal": "g1", "score": None, "rationale": "the agent called no tool"}])
+    import myrtia.api.app as _app
+    original = _app.STORE.get
+    _app.STORE.get = lambda run_id: run if run_id == run.id else original(run_id)
+    try:
+        rows = list(csv.reader(io.StringIO(client.get(f"/runs/{run.id}/export?format=csv").text)))
+    finally:
+        _app.STORE.get = original
+    row = dict(zip(RUN_CSV_COLUMNS, rows[1]))
+    assert row["judged"] == "no" and row["score"] == ""
+    assert "called no tool" in row["rationale"]
+
+
+def test_run_export_unknown_run_is_404() -> None:
+    r = client.get("/runs/does-not-exist/export?format=csv")
+    assert r.status_code == 404
 
 
 # ── HITL approval registry, correct-loop resolution (#12/#17) ────────────────

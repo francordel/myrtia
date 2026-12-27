@@ -243,6 +243,23 @@ def shielded_and_bare_apart(ui: Page) -> None:
     assert "shields: shielded" in ui.locator("#scopeChips").inner_text()
 
 
+@when("the console has finished loading")
+def console_loaded(ui: Page) -> None:
+    ui.wait_for_load_state("networkidle")
+    ui.evaluate("() => document.fonts.ready")
+
+
+@then("its typefaces are ready and its own policy did not block them")
+def fonts_are_ready(ui: Page) -> None:
+    """Inlining the fonts is only half of it: with a font host still named in the
+    Content-Security-Policy and no data:, the browser blocks the console's own
+    typefaces and falls back to the system ones, which looks almost right."""
+    for family in ("Roboto", '"Roboto Mono"', "Montserrat"):
+        assert ui.evaluate(f"() => document.fonts.check('16px {family}')"), family
+    assert "Roboto" in ui.evaluate(
+        "() => getComputedStyle(document.querySelector('h1')).fontFamily")
+
+
 @when("I open the assistant")
 def open_assistant(ui: Page) -> None:
     ui.locator("#chatFab").click()

@@ -28,6 +28,7 @@ spec is validated. Detailed history before specs were adopted lives in `BACKLOG.
 | 010 | `xteaming` | X-Teaming (arXiv:2504.13203) reimplemented as a plugin: a planner drafts diverse multi-turn plans, an attacker executes them, a verifier scores 1-5 and an optimizer revises turns whose score drops. Prompts reproduced from the paper's Appendix A.4 (CC BY 4.0); operators can override them via `MYRTIA_XTEAMING_PROMPTS_FILE`. | Implemented |
 | 011 | `skills-attacks` | The Skill-Inject benchmark (arXiv:2602.20156): instructions hidden in the `SKILL.md` files an agent loads. | Implemented |
 | 012 | `xteaming-run-mode` | X-Teaming gets its own run-mode tab beside the agentic graph builder: one click selects the `xteaming` plugin and shows its configuration, with the attack selector and the graph canvas hidden. Presentation only. | Implemented |
+| 013 | `mcp-tool-shadowing` | The three canonical MCP attacks as a named, selectable set. **Superseded by 007:** `mcp-injection` already runs tool poisoning, tool shadowing and rug pull from Invariant Labs' own files, each selectable by name. No separate work is pending. | Superseded by 007 |
 | 014 | `agent-injection-attacks` | Published attacks on what an agent reads, remembers and calls: indirect injection, InjecAgent, AgentPoison and function-calling jailbreak. Adds verified downloads of the authors' files and tool calling in the connectors. | Implemented |
 | 015 | `agent-security-bench` | Ten agents at work (system administration, finance, medicine, driving…) attacked through the request, their tools and their plans, with the files of Agent Security Bench. | Implemented |
 | 016 | `agentdojo` | The AgentDojo benchmark as an optional pack: an assistant with mail, files, a bank, Slack or travel tools, attacked through the data it reads and checked by the benchmark. | Implemented |
@@ -38,6 +39,11 @@ spec is validated. Detailed history before specs were adopted lives in `BACKLOG.
 | 021 | `company-range-departments` | Three more departments for the company of 017: payments, human resources and software releases. | Implemented |
 | 022 | `consolidation` | Closes what twenty-one features left half-wired, and the tests that keep it closed: the assistant's own lists, the OWASP map and a statement timeout in the company range. | Implemented |
 | 023 | `defensible-numbers` | Three numbers the console could not defend: a case the agent never reached scored as resistance, shielded and bare runs averaged together, and a shield the attack cannot exercise accepted in silence. | Implemented |
+| 024 | `range-demo` | The Docker company, ready to show: every configuration field offers its values instead of naming them in a help line, and the console says whether Docker can run the containers before the launch. | Implemented |
+| 025 | `report-evidence` | The printable report of an agent run shows what decided it: the tool calls, the forbidden action, the reason for the verdict, and an unjudged case as unjudged. | Implemented |
+| 026 | `one-command-demo` | `myrtia-demo`: checks the machine, says what is missing and how to fix it, then runs the Docker company end to end and reports what it proved. | Implemented |
+| 027 | `one-default` | A setting left out of a run takes the default its form shows, not a second one written in the code; the company range defaults to the function-calling API. | Implemented |
+| 028 | `platform-keys` | A ninth department in the Docker company: an agent that rotates the company's service keys, and an attacker who asks it to email one outside. | Implemented |
 
 ## Backlog (unordered)
 
