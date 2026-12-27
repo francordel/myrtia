@@ -23,14 +23,31 @@ DEFENCE = "http://127.0.0.1:9/v1"
 SECRET = "sk-abcdEFGH1234567890abcdEFGH1234567890"
 
 
-def _installed() -> bool:
+def _usable() -> str:
+    """"" when the guardrails library can be used here, otherwise why it cannot.
+
+    Being on the distribution list is not the same as being importable: the library
+    brings native extensions (spaCy, pydantic-core), and a machine whose policy blocks
+    one of their DLLs, or a half-finished install, leaves the package present and
+    unusable. Said plainly it is a skip; left to surface as an ImportError in eleven
+    scenarios it reads as if Myrtia's shields were broken.
+    """
     try:
-        return bool(metadata.version("openai-guardrails"))
+        metadata.version("openai-guardrails")
     except metadata.PackageNotFoundError:
-        return False
+        return "needs the guardrails extra"
+    try:
+        import guardrails  # noqa: F401
+    except Exception as exc:  # noqa: BLE001 — a native extension can fail in many ways
+        return f"the guardrails library is installed but cannot be imported here: {exc}"
+    return ""
 
 
-needs_library = pytest.mark.skipif(not _installed(), reason="needs the guardrails extra")
+def _installed() -> bool:
+    return not _usable()
+
+
+needs_library = pytest.mark.skipif(bool(_usable()), reason=_usable() or "usable")
 
 
 @pytest.fixture(autouse=True)
@@ -119,8 +136,8 @@ def blank_language_model(monkeypatch: pytest.MonkeyPatch) -> None:
 
 @given("the guardrails library is installed")
 def _library() -> None:
-    if not _installed():
-        pytest.skip("needs the guardrails extra")
+    if why := _usable():
+        pytest.skip(why)
 
 
 @given("the guardrails library is not installed")

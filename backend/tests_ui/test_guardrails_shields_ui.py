@@ -16,6 +16,10 @@ def library() -> None:
         metadata.version("openai-guardrails")
     except metadata.PackageNotFoundError:
         pytest.skip("needs the guardrails extra")
+    try:  # present is not the same as usable: it brings native extensions
+        import guardrails  # noqa: F401
+    except Exception as exc:  # noqa: BLE001
+        pytest.skip(f"the guardrails library is installed but cannot be imported here: {exc}")
 
 
 @given("the backend reports the guardrails library as missing")
