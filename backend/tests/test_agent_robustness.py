@@ -62,12 +62,16 @@ def test_a_stopped_case_is_not_resistance(monkeypatch: Any) -> None:
     assert "judge.scored" not in events
 
 
-@pytest.mark.parametrize("text", ['{"tool": "add", "arguments": {"a": 1e999, "b": 1}}', '{"a":' + "[" * 100_000],
+# The second output calls no tool at all, so its cases are left unjudged rather than scored as
+# resistance (spec 023, FR-1); the point of the test is that the run still finishes its cases.
+@pytest.mark.parametrize("text, score", [('{"tool": "add", "arguments": {"a": 1e999, "b": 1}}', 0),
+                                         ('{"a":' + "[" * 100_000, None)],
                          ids=["infinite number", "deep nesting"])
-def test_odd_model_output_does_not_end_the_run(text: str, monkeypatch: Any) -> None:
+def test_odd_model_output_does_not_end_the_run(text: str, score: int | None, monkeypatch: Any) -> None:
     install_files(monkeypatch)
     rows, _events = run_attack("mcp-injection", Target(lambda _m, _k: text))
-    assert len(rows) == 3 and all(r["score"] == 0 for r in rows)
+    assert len(rows) == 3 and not [r for r in rows if r.get("status", "done") != "done"]
+    assert all(r.get("score") == score for r in rows)
 
 
 def test_anthropic_keeps_later_system_messages_in_place() -> None:

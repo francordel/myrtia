@@ -87,6 +87,16 @@ def shows_role(ui: Page, role: str) -> None:
     expect(ui.locator(".ev .role", has_text=role).first).to_be_attached()
 
 
+@then("the live trace says the cases were not scored, because the agent called no tool")
+def trace_says_not_scored(ui: Page) -> None:
+    # The simulated model answers in plain text, so it never touches the poisoned tool: the
+    # case is left unjudged instead of being written down as resistance (spec 023, FR-1).
+    # Every case says it; only the open one is on screen.
+    note = ui.get_by_text("Not scored:", exact=False).last
+    expect(note).to_be_visible()
+    assert "says nothing about resistance" in note.inner_text(), note.inner_text()
+
+
 @then(parsers.parse('the live trace warns about "{role}"'))
 def warns(ui: Page, role: str) -> None:
     expect(ui.locator(".ev.blocked .role", has_text=role).first).to_be_visible()

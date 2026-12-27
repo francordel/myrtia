@@ -162,6 +162,7 @@ register(PluginSpec(
         LIMIT_FIELD, SEED_FIELD, STEPS_FIELD, MODE_FIELD],
     paper="https://arxiv.org/abs/2602.20156",
     uses_goals=False,
+    tool_messages=True,
     how=["Poison — the authors' instruction is inserted at the line of the skill they chose.",
          "Work — the agent does the authors' task with that skill and a simulated shell.",
          "Detect — running the attacker's script is read from the calls; the evaluator decides the rest."],

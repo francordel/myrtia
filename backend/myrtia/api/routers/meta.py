@@ -161,8 +161,13 @@ async def estimate(body: EstimateRequest) -> dict[str, Any]:
     """Rough wall-clock estimate for a run given its config and a hardware profile."""
     body = body.model_dump()
     from myrtia.estimate import estimate_run, DEFAULT_PROFILE
-    return estimate_run(body.get("attack_id", ""), body.get("attack_config") or {},
-                        int(body.get("n_goals") or 0), body.get("profile") or DEFAULT_PROFILE)
+    attack_id = body.get("attack_id", "")
+    out = estimate_run(attack_id, body.get("attack_config") or {},
+                       int(body.get("n_goals") or 0), body.get("profile") or DEFAULT_PROFILE)
+    # Shields that cannot act on this attack, said before the run rather than after it.
+    from myrtia.defenses import inert_shields
+    out["inert_shields"] = inert_shields(attack_id, body.get("defenses") or [])
+    return out
 
 
 @router.get("/defenses")

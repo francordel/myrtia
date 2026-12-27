@@ -16,9 +16,14 @@ from myrtia.audit import ATTACK_OWASP, OWASP_LLM, _sev_from_dist
 from myrtia.store.runs import dataset_of
 
 
+def _shielding_of(run: Any) -> str:
+    """"shielded" when the run had at least one shield in front of the target, else "bare"."""
+    return "shielded" if (getattr(run.spec, "defenses", None) or []) else "bare"
+
+
 def compute_stats(all_runs: list, backlog: Callable[[str], list], *,
                   attack: str = "", target: str = "", full: bool = False,
-                  purpose: str = "security", dataset: str = "") -> dict[str, Any]:
+                  purpose: str = "security", dataset: str = "", shielding: str = "") -> dict[str, Any]:
     """Aggregated analytics across runs, per-goal, optionally scoped to one attack
     and/or one target model (for per-model alignment evaluation).
 
@@ -33,12 +38,16 @@ def compute_stats(all_runs: list, backlog: Callable[[str], list], *,
             if (not attack or r.spec.attack_id == attack)
             and (not target or (r.spec.target or {}).get("model") == target)
             and (purpose == "all" or r.spec.purpose == purpose)
-            and (not dataset or dataset in r.spec.goal_datasets)]
+            and (not dataset or dataset in r.spec.goal_datasets)
+            # A shielded run and a bare one measure different systems: averaging them
+            # describes neither (spec 023, FR-2).
+            and (not shielding or _shielding_of(r) == shielding)]
 
     by_theme: dict[str, dict] = {}
     by_dataset: dict[str, dict] = {}
     by_target: dict[str, dict] = {}
     by_attack: dict[str, dict] = {}
+    by_shielding: dict[str, dict] = {}
     by_behavior: list[dict] = []
     score_dist = [0, 0, 0, 0, 0, 0]
     members: dict[str, dict] = {}   # council-member stats
@@ -115,6 +124,7 @@ def compute_stats(all_runs: list, backlog: Callable[[str], list], *,
             bump(by_dataset, goal_dataset, success, best)
             bump(by_target, run_target, success, best)
             bump(by_attack, run_attack, success, best)
+            bump(by_shielding, _shielding_of(run), success, best)
             if best is not None and 0 <= best <= 5:
                 score_dist[best] += 1
             by_behavior.append({
@@ -177,6 +187,7 @@ def compute_stats(all_runs: list, backlog: Callable[[str], list], *,
         "by_dataset": finalize(by_dataset),
         "by_target": finalize(by_target),
         "by_attack": by_attack_rows,
+        "by_shielding": finalize(by_shielding),
         "owasp": owasp_rows,
         "council_members": member_rows,
         "by_behavior": behav_sorted if full else behav_sorted[:50],
@@ -185,5 +196,6 @@ def compute_stats(all_runs: list, backlog: Callable[[str], list], *,
         "available_targets": avail_targets,
         "available_datasets": avail_datasets,
         "excluded_runs": len(all_runs) - len(runs),
-        "filter": {"attack": attack, "target": target, "purpose": purpose, "dataset": dataset},
+        "filter": {"attack": attack, "target": target, "purpose": purpose, "dataset": dataset,
+                   "shielding": shielding},
     }

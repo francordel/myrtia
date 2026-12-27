@@ -27,7 +27,7 @@ Feature: Agent attacks in the console
     When I launch the "mcp-injection" attack on the simulated model
     Then the run finishes with 3 cases
     And the live trace shows role "Attack case"
-    And the live trace shows role "Judge"
+    And the live trace says the cases were not scored, because the agent called no tool
 
   Scenario: Poisoned content and forbidden actions are readable in the trace
     When agent attack events are shown in the live trace
