@@ -40,6 +40,17 @@ def test_console_fonts_are_self_hosted() -> None:
     assert set(inline) == {"Roboto", "Roboto Mono", "Montserrat"}
 
 
+def test_the_policy_lets_the_console_use_its_own_fonts() -> None:
+    """Inlining the fonts is not enough: with a font host still named and no data: in
+    the policy, the browser blocks the console's own typefaces and falls back to the
+    system ones, which looks like nothing is wrong."""
+    policy = dict(part.strip().split(" ", 1) for part in
+                  client.get("/").headers["content-security-policy"].split(";") if part.strip())
+    assert policy["font-src"] == "'self' data:"
+    assert "fonts.gstatic.com" not in policy["font-src"]
+    assert "fonts.googleapis.com" not in policy["style-src"]
+
+
 def test_defenses_listed() -> None:
     r = client.get("/defenses")
     assert r.status_code == 200

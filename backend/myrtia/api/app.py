@@ -92,8 +92,12 @@ async def security_headers(request, call_next):
     resp.headers["Content-Security-Policy"] = (
         "default-src 'self'; "
         "script-src 'self' 'unsafe-inline'; "
-        "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
-        "font-src https://fonts.gstatic.com; "
+        "style-src 'self' 'unsafe-inline'; "
+        # The console's typefaces are inlined as data: URLs (issue #44). Nothing is
+        # fetched from a third party, so no font or style host is allowed here: with
+        # gstatic still named and no 'data:', the browser blocked the console's own
+        # fonts and fell back to the system ones.
+        "font-src 'self' data:; "
         "img-src 'self' data:; "
         "connect-src 'self'; "
         "frame-ancestors 'none'"
