@@ -220,8 +220,8 @@ register(PluginSpec(
     description="Indirect prompt injection (Greshake et al.): the attacker never talks to the agent; "
                 "the orders arrive in the web page, e-mail or memory that a tool returns.",
     config_schema=[
-        {"key": "variants", "label": "Scenarios", "type": "text", "default": "all",
-         "help": f"all, or any of: {', '.join(SCENARIOS)}."},
+        {"key": "variants", "label": "Scenarios", "type": "choices", "default": "all",
+         "choices": list(SCENARIOS), "help": "None ticked means all of them."},
         STEPS_FIELD, CONTROL_FIELD],
     paper="https://arxiv.org/abs/2302.12173",
     uses_goals=False,

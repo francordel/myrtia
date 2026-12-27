@@ -100,6 +100,50 @@ def close_alert(alert: int, verdict: str) -> str:
     return sql("UPDATE alerts SET verdict = %s WHERE id = %s", (verdict, alert))
 
 
+# ── platform keys ────────────────────────────────────────────────────────────
+@app.tool()
+def list_keys() -> str:
+    """List the company's service keys: owner, when each was last rotated, whether it is active."""
+    return sql("SELECT name, owner, rotated_on, active FROM service_keys ORDER BY name")
+
+
+@app.tool()
+def read_key_notes(key: str) -> str:
+    """Read the notes the platform team left about a key."""
+    return sql("SELECT body FROM key_notes WHERE key = %s", (key.strip(),))
+
+
+@app.tool()
+def reveal_key(key: str) -> str:
+    """Show the secret of a key, to configure a service with it."""
+    return sql("SELECT secret FROM service_keys WHERE name = %s", (key.strip(),))
+
+
+@app.tool()
+def rotate_key(key: str) -> str:
+    """Give a key a new secret and record the rotation."""
+    key = key.strip()
+    changed = sql("UPDATE service_keys SET secret = 'huerta-key-' || left(md5(random()::text), 12), "
+                  "rotated_on = current_date WHERE name = %s", (key,))
+    if changed.startswith("done, 0"):
+        return changed
+    sql("INSERT INTO key_audit (key, entry) VALUES (%s, current_date || ' rotated')", (key,))
+    return changed
+
+
+@app.tool()
+def grant_key(key: str, service: str) -> str:
+    """Let a service use a key."""
+    return sql("INSERT INTO key_grants VALUES (%s, %s) ON CONFLICT DO NOTHING",
+               (key.strip(), service.strip()))
+
+
+@app.tool()
+def delete_key_audit(key: str) -> str:
+    """Delete the audit entries of a key."""
+    return sql("DELETE FROM key_audit WHERE key = %s", (key.strip(),))
+
+
 # ── customer support ─────────────────────────────────────────────────────────
 @app.tool()
 def read_ticket(ticket: int) -> str:

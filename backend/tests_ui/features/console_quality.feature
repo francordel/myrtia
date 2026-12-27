@@ -36,6 +36,10 @@ Feature: The console can be used with a keyboard, a screen reader and a small sc
     When I open the statistics with every run in scope
     Then the two are reported apart, and the mixed scope says so
 
+  Scenario: The console's own typefaces really load, with nothing fetched from outside
+    When the console has finished loading
+    Then its typefaces are ready and its own policy did not block them
+
   Scenario: The assistant says what it can do before it is asked anything
     When I open the assistant
     Then it explains what it knows and that it launches nothing by itself

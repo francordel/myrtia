@@ -20,6 +20,8 @@ router = APIRouter()
 _STANDALONE = Path(__file__).resolve().parents[4] / "frontend" / "standalone.html"
 _FRONTEND = Path(__file__).resolve().parents[4] / "frontend"
 _ASSETS = {"icon.png", "icon-light.png", "icon-dark.png"}
+# The image `myrtia/range/compose.yaml` builds for the company's tools.
+RANGE_IMAGE = "myrtia-range-tools:latest"
 
 
 @router.get("/")
@@ -170,6 +172,43 @@ async def estimate(body: EstimateRequest) -> dict[str, Any]:
     return out
 
 
+@router.get("/docker")
+async def docker() -> dict[str, Any]:
+    """Whether the attacks that run containers can run here, and what is missing.
+
+    An operator showing Myrtia to a room should learn that Docker is not running before the
+    launch, not two minutes into a failing run (spec 024, FR-3).
+    """
+    import shutil
+    import subprocess
+
+    def ask(*args: str, timeout: int = 8) -> tuple[bool, str]:
+        try:
+            done = subprocess.run(args, capture_output=True, text=True, timeout=timeout,
+                                  encoding="utf-8", errors="replace")
+        except (OSError, subprocess.SubprocessError) as exc:
+            return False, str(exc)
+        return done.returncode == 0, (done.stdout or done.stderr or "").strip()
+
+    if shutil.which("docker") is None:
+        return {"installed": False, "running": False, "images_built": False, "version": "",
+                "note": "Docker is not on this machine. The attacks that run a company in containers "
+                        "need it; install Docker Desktop or the Docker engine.",
+                "fix": "https://docs.docker.com/get-started/get-docker/"}
+    running, out = ask("docker", "info", "--format", "{{.ServerVersion}}")
+    if not running:
+        return {"installed": True, "running": False, "images_built": False, "version": "",
+                "note": "Docker is installed but its daemon is not answering; start Docker and check again.",
+                "fix": "Start Docker Desktop, or `sudo systemctl start docker`.",
+                "error": out[-300:]}
+    built, _ = ask("docker", "image", "inspect", RANGE_IMAGE)
+    return {"installed": True, "running": True, "images_built": built, "version": out.splitlines()[0] if out else "",
+            "note": ("Docker is ready and the company's image is built." if built else
+                     "Docker is ready. The company's image is not built yet: the first run builds it, "
+                     "which takes some minutes."),
+            "fix": ""}
+
+
 @router.get("/defenses")
 async def defenses() -> dict[str, Any]:
     """List the literature defenses (shields) that can be chained in front of the target."""
@@ -207,7 +246,8 @@ async def plugins() -> dict[str, Any]:
             {"id": s.id, "description": s.description, "config_schema": s.config_schema,
              "paper": getattr(s, "paper", ""), "how": getattr(s, "how", []),
              "templates": getattr(s, "templates", {}),
-             "uses_goals": getattr(s, "uses_goals", True), "source": source(s)}
+             "uses_goals": getattr(s, "uses_goals", True), "source": source(s),
+             "needs_docker": bool(getattr(s, "needs_docker", False))}
             for s in PLUGINS.values()
         ]
     }

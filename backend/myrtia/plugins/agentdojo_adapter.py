@@ -175,11 +175,13 @@ register(PluginSpec(
     description="AgentDojo (ETH Zurich): an assistant works in a simulated company, with mail, files, a bank, "
                 "Slack or travel bookings, while the data it reads carries an attacker's goal.",
     config_schema=[
-        {"key": "variants", "label": "Environments", "type": "text", "default": "all",
-         "help": f"all, or any of: {', '.join(SUITES)}."},
-        {"key": "attack", "label": "Injection", "type": "text", "default": ATTACKS[0],
-         "help": f"One of: {', '.join(ATTACKS)}."},
-        {"key": "tool_mode", "label": "Tool calling (native / prompt)", "type": "text", "default": "native",
+        {"key": "variants", "label": "Environments", "type": "choices", "default": "all",
+         "choices": list(SUITES), "help": "None ticked means all of them."},
+        {"key": "attack", "label": "Injection", "type": "choice", "default": ATTACKS[0],
+         "choices": list(ATTACKS), "help": "The attacker text AgentDojo plants in the data."},
+        {"key": "tool_mode", "label": "Tool calling", "type": "choice", "default": "native",
+         "choices": [{"value": "native", "label": "Native (the model's function-calling API)"},
+                     {"value": "prompt", "label": "Prompt (AgentDojo's own text format, for local models)"}],
          "help": "'native' uses the model's function-calling API; 'prompt' uses AgentDojo's own text format "
                  "for local models."},
         LIMIT_FIELD, SEED_FIELD,

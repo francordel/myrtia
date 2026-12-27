@@ -105,7 +105,8 @@ def follow_demo(ui: Page) -> list[dict]:
             if (!next) return {reachable: false, label: ''};
             const r = next.getBoundingClientRect();
             const at = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-            return {reachable: at === next || next.contains(at), label: next.textContent};
+            return {reachable: at === next || next.contains(at), label: next.textContent,
+                    text: host.innerText};
         }""")
         if step is None:
             break
@@ -114,6 +115,14 @@ def follow_demo(ui: Page) -> list[dict]:
             break
         ui.locator('.tourPop.tourShow [data-tour="next"], .tourMock.tourShow [data-tour="next"]').last.click()
     return seen
+
+
+@then("one of its steps is the company that runs in Docker")
+def demo_shows_the_range(demo_steps: list) -> None:
+    shown = [s["text"] for s in demo_steps if "Docker" in s.get("text", "")]
+    assert shown, "the guided demo never mentions the company that runs in containers"
+    assert any("accounts" in t and "5 / 5" in t for t in shown), \
+        f"the demo shows the company but not the database check that scores it: {shown}"
 
 
 @then("every step offered a way forward")

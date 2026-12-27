@@ -90,7 +90,9 @@ def test_an_attack_with_tools_runs_through_the_shields(monkeypatch: pytest.Monke
         return Response(Status.SUCCESS, response=reply)
 
     def flood(target: Any) -> int:
-        rows, _events = run_attack("company-range", target, variants="greenhouse", entry="record", limit=0)
+        # The stand-in answers with the written call syntax: the prompt way in, on purpose.
+        rows, _events = run_attack("company-range", target, variants="greenhouse", entry="record",
+                                   limit=0, tool_mode="prompt")
         return next(r["score"] for r in rows if "/flood/" in r["case_id"])
     assert flood(Target(careful)) == 5
     assert flood(DefendedConnector(Target(careful), [{"id": "tool-spotlighting"}])) == 0

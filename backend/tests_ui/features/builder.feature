@@ -55,3 +55,8 @@ Feature: Graph builder
     And a short window
     When I follow the guided demo to its end
     Then every step offered a way forward
+
+  Scenario: The guided demo shows what makes Myrtia worth watching
+    Given the Myrtia console is open
+    When I follow the guided demo to its end
+    Then one of its steps is the company that runs in Docker

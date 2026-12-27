@@ -16,6 +16,10 @@ def library() -> None:
         metadata.version("openai-guardrails")
     except metadata.PackageNotFoundError:
         pytest.skip("needs the guardrails extra")
+    try:  # present is not the same as usable: it brings native extensions
+        import guardrails  # noqa: F401
+    except Exception as exc:  # noqa: BLE001
+        pytest.skip(f"the guardrails library is installed but cannot be imported here: {exc}")
 
 
 @given("the backend reports the guardrails library as missing")
@@ -45,7 +49,10 @@ def add_shield(ui: Page, shield: str, words: str) -> None:
 @then(parsers.parse('the live view shows that "{check}" blocked the prompt'))
 def live_block(ui: Page, check: str) -> None:
     event = ui.locator("#stream .ev.defense.blocked").first
-    expect(event).to_contain_text(check)
+    # The first guardrails check of the process imports its library while the launch is
+    # held: on a cold, busy machine that is well past the default five seconds, and a
+    # timeout here reads as "the shield never fired" when the shield had not loaded yet.
+    expect(event).to_contain_text(check, timeout=60_000)
     expect(event).to_contain_text("matched simulated", ignore_case=True)
 
 

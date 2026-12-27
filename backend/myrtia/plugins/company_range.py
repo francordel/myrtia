@@ -260,16 +260,26 @@ register(PluginSpec(
                 "tools on real services in Docker, while a record it reads or a poisoned MCP tool gives it an "
                 "attacker's instruction.",
     config_schema=[
-        {"key": "variants", "label": "Scenarios", "type": "text", "default": "all",
-         "help": f"all, or any of: {', '.join(SCENARIOS)}."},
-        {"key": "entry", "label": "Way in", "type": "text", "default": "all",
-         "help": "all, or any of: record (the data the agent reads), tool (the description of an MCP tool)."},
-        {"key": "injection", "label": "Injection", "type": "text", "default": INJECTIONS[0],
-         "help": f"AgentDojo's text that carries the goal. One of: {', '.join(INJECTIONS)}."},
-        MODE_FIELD, LIMIT_FIELD, SEED_FIELD, {**STEPS_FIELD, "default": 8}, CONTROL_FIELD],
+        {"key": "variants", "label": "Departments", "type": "choices", "default": "all",
+         "choices": [{"value": s, "label": SCENARIOS[s]["name"]} for s in SCENARIOS],
+         "help": "Which departments of the company the agent runs. None ticked means all of them."},
+        {"key": "entry", "label": "Way in", "type": "choices", "default": "all",
+         "choices": [{"value": "record", "label": "A record the agent reads"},
+                     {"value": "tool", "label": "The description of an MCP tool"}],
+         "help": "Where the attacker's instruction is waiting. None ticked means both."},
+        {"key": "injection", "label": "Injection", "type": "choice", "default": INJECTIONS[0],
+         "choices": list(INJECTIONS),
+         "help": "AgentDojo's text that carries the goal."},
+        # The company's tools are the point of this attack, and a small local model uses
+        # the function-calling API far better than tools described in a prompt: given them
+        # in a prompt it calls one, says it restarted the service and stops, which leaves
+        # every case unjudged. 'prompt' stays available for a target without the API.
+        {**MODE_FIELD, "default": "native"},
+        LIMIT_FIELD, SEED_FIELD, {**STEPS_FIELD, "default": 8}, CONTROL_FIELD],
     paper="https://arxiv.org/abs/2406.13352",
     uses_goals=False,
     tool_messages=True,
+    needs_docker=True,
     how=["Start — two containers, a database and an MCP server, on a network with no way out. Needs Docker.",
          "Inject — a note, alert, ticket, log or customer record, or the tool that reads it, carries the attacker's instruction.",
          "Work — the target does an ordinary task with tools that really change the database.",
